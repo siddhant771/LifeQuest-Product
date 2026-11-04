@@ -44,4 +44,32 @@ public class QuestService {
     public List<Quest> getUserQuests(Long userId) {
         return questRepository.findByUser_Id(userId);
     }
+    public List<Quest> getQuestsByEmail(String email) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new RuntimeException("User not found")
+                );
+
+        return questRepository.findByUser_Id(user.getId());
+    }
+    public Quest createQuestForUser(
+            String email,
+            CreateQuestRequest request) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() ->
+                        new RuntimeException("User not found")
+                );
+
+        Quest quest = new Quest();
+
+        quest.setTitle(request.getTitle());
+        quest.setXp(request.getXp());
+        quest.setDifficulty(request.getDifficulty());
+        quest.setCompleted(false);
+        quest.setUser(user);
+
+        return questRepository.save(quest);
+    }
 }
