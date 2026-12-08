@@ -1,0 +1,13 @@
+package com.app.lifequest.domain.repository
+
+import com.app.lifequest.data.dto.ProfileResponse
+import com.app.lifequest.data.dto.ProfileUpdateRequest
+
+
+interface ProfileRepository {
+    suspend fun createProfile(): ProfileResponse
+    suspend fun getProfile(): ProfileResponse
+    suspend fun updateProfile(
+        request: ProfileUpdateRequest
+    ): ProfileResponse
+}
