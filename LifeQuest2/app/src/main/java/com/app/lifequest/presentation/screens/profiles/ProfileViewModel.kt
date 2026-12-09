@@ -2,7 +2,7 @@ package com.app.lifequest.presentation.screens.profiles
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.app.lifequest.data.dto.ProfileUpdateRequest
+import com.app.lifequest.data.dto.remote.ProfileUpdateRequest
 
 import com.app.lifequest.domain.repository.ProfileRepository
 import kotlinx.coroutines.flow.MutableStateFlow

@@ -1,4 +1,4 @@
-package com.app.lifequest.data.dto
+package com.app.lifequest.data.dto.remote
 
 data class ProfileUpdateRequest(
     val bio: String?,

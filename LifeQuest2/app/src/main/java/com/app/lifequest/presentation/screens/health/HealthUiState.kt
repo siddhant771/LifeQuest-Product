@@ -1,6 +1,6 @@
 package com.app.lifequest.presentation.screens.health
 
-import com.app.lifequest.data.dto.HealthResponse
+import com.app.lifequest.data.dto.remote.HealthResponse
 
 
 sealed interface HealthUiState {

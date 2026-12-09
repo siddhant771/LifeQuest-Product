@@ -1,6 +1,6 @@
 package com.app.lifequest.presentation.screens.profiles
 
-import com.app.lifequest.data.dto.ProfileResponse
+import com.app.lifequest.data.dto.remote.ProfileResponse
 
 
 sealed interface ProfileUiState {

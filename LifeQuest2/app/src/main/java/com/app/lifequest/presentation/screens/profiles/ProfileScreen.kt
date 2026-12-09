@@ -8,7 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.app.lifequest.data.dto.ProfileUpdateRequest
+import com.app.lifequest.data.dto.remote.ProfileUpdateRequest
 
 
 @Composable
