@@ -1,6 +1,6 @@
-package com.app.lifequest.data.remote.api
+package com.app.lifequest.data.dto.remote.api
 
-import com.app.lifequest.data.dto.HealthResponse
+import com.app.lifequest.data.dto.remote.HealthResponse
 import retrofit2.http.GET
 
 interface HealthApi {

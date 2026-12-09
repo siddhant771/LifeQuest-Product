@@ -11,7 +11,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.app.lifequest.data.remote.network.NetworkModule
+import com.app.lifequest.data.dto.remote.network.NetworkModule
 
 @Composable
 fun HealthScreen() {

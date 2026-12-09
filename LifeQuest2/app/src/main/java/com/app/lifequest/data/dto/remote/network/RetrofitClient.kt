@@ -1,9 +1,10 @@
-package com.app.lifequest.data.remote.network
+package com.app.lifequest.data.dto.remote.network
 
 
 
-import com.app.lifequest.data.remote.api.HealthApi
-import com.app.lifequest.data.remote.api.ProfileApi
+import com.app.lifequest.data.dto.remote.api.GoalApi
+import com.app.lifequest.data.dto.remote.api.HealthApi
+import com.app.lifequest.data.dto.remote.api.ProfileApi
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
@@ -32,5 +33,8 @@ object RetrofitClient {
     }
     fun createProfileApi(): ProfileApi {
         return retrofit.create(ProfileApi::class.java)
+    }
+    fun createGoalApi(): GoalApi {
+        return retrofit.create(GoalApi::class.java)
     }
 }

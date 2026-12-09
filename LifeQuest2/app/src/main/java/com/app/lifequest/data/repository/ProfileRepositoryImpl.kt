@@ -1,8 +1,8 @@
 package com.app.lifequest.data.repository
 
-import com.app.lifequest.data.dto.ProfileResponse
-import com.app.lifequest.data.dto.ProfileUpdateRequest
-import com.app.lifequest.data.remote.api.ProfileApi
+import com.app.lifequest.data.dto.remote.ProfileResponse
+import com.app.lifequest.data.dto.remote.ProfileUpdateRequest
+import com.app.lifequest.data.dto.remote.api.ProfileApi
 import com.app.lifequest.domain.repository.ProfileRepository
 
 

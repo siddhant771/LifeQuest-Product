@@ -1,9 +1,9 @@
-package com.app.lifequest.data.remote.api;
+package com.app.lifequest.data.dto.remote.api
 
 
 
-import com.app.lifequest.data.dto.ProfileResponse;
-import com.app.lifequest.data.dto.ProfileUpdateRequest;
+import com.app.lifequest.data.dto.remote.ProfileResponse;
+import com.app.lifequest.data.dto.remote.ProfileUpdateRequest;
 
 import retrofit2.http.*
 

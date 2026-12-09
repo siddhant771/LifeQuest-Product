@@ -1,7 +1,7 @@
 package com.app.lifequest.data.repository
 
-import com.app.lifequest.data.dto.HealthResponse
-import com.app.lifequest.data.remote.api.HealthApi
+import com.app.lifequest.data.dto.remote.HealthResponse
+import com.app.lifequest.data.dto.remote.api.HealthApi
 
 
 class HealthRepositoryImpl(
