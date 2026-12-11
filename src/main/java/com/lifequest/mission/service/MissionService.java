@@ -57,6 +57,25 @@ public class MissionService {
     }
 
     @Transactional
+    public List<MissionResponse> createSeries(UUID userId, com.lifequest.mission.dto.CreateMissionSeriesRequest request) {
+        verifyGoalOwnership(userId, request.goalId());
+        validateDates(request.scheduledDate(), request.dueDate());
+        validateWeeklyTarget(request.goalId(), request.weeklyTargetId());
+        List<Mission> created = new java.util.ArrayList<>();
+        LocalDate date = request.scheduledDate();
+        int count = 0;
+        while (count < request.occurrences()) {
+            boolean weekday = date.getDayOfWeek() != java.time.DayOfWeek.SATURDAY && date.getDayOfWeek() != java.time.DayOfWeek.SUNDAY;
+            if (!"WEEKDAYS".equals(request.repeatPattern()) || weekday) {
+                created.add(Mission.create(request.goalId(), request.weeklyTargetId(), request.title(), request.description(), request.missionType(), request.difficulty(), request.estimatedMinutes(), date, request.dueDate(), request.xpReward()));
+                count++;
+            }
+            date = date.plusDays("WEEKLY".equals(request.repeatPattern()) ? 7 : 1);
+        }
+        return missionRepository.saveAll(created).stream().map(this::toResponse).toList();
+    }
+
+    @Transactional
     public MissionResponse update(UUID userId, UUID missionId, UpdateMissionRequest request) {
         Mission mission = missionRepository.findById(missionId)
                 .orElseThrow(() -> new IllegalArgumentException("Mission not found"));
