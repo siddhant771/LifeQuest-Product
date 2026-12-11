@@ -12,4 +12,7 @@ interface ProofApi {
 
     @GET("api/v1/progress/summary")
     suspend fun progress(): ProgressSummaryResponse
+
+    @GET("api/v1/achievements")
+    suspend fun achievements(): List<AchievementResponse>
 }
