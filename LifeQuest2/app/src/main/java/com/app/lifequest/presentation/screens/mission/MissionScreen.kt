@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.app.lifequest.data.dto.remote.CreateMissionRequest
+import com.app.lifequest.data.dto.remote.CreateMissionSeriesRequest
 import com.app.lifequest.data.dto.remote.MissionResponse
 import com.app.lifequest.data.dto.remote.ProofResponse
 import com.app.lifequest.data.dto.remote.SubmitProofRequest
