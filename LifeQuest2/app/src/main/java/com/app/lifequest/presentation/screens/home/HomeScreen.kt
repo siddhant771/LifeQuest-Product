@@ -21,6 +21,9 @@ import com.app.lifequest.presentation.screens.milestone.MilestoneScreen
 import com.app.lifequest.presentation.screens.weeklytarget.WeeklyTargetScreen
 import com.app.lifequest.presentation.screens.mission.MissionScreen
 import com.app.lifequest.presentation.screens.assessment.AssessmentScreen
+import com.app.lifequest.data.dto.remote.ProgressSummaryResponse
+import com.app.lifequest.data.dto.remote.api.ProofApi
+import com.app.lifequest.data.dto.remote.network.RetrofitClient
 
 @Composable
 fun HomeScreen(onLogout: () -> Unit) {
@@ -28,6 +31,11 @@ fun HomeScreen(onLogout: () -> Unit) {
     var goalId by remember { mutableStateOf<String?>(null) }
     var roadmapId by remember { mutableStateOf<String?>(null) }
     var milestoneId by remember { mutableStateOf<String?>(null) }
+    var progress by remember { mutableStateOf<ProgressSummaryResponse?>(null) }
+    val proofApi = remember { RetrofitClient.retrofit.create(ProofApi::class.java) }
+    LaunchedEffect(Unit) {
+        try { progress = proofApi.progress() } catch (_: Exception) { /* progress is optional while offline */ }
+    }
     val factory = remember {
         object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -47,6 +55,15 @@ fun HomeScreen(onLogout: () -> Unit) {
         ) {
             Text("LifeQuest", style = MaterialTheme.typography.headlineSmall)
             TextButton(onClick = onLogout) { Text("Log out") }
+        }
+        progress?.let { stats ->
+            Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Level ${stats.level} • ${stats.totalXp} XP", style = MaterialTheme.typography.titleMedium)
+                    LinearProgressIndicator(progress = { stats.xpIntoLevel / 100f }, modifier = Modifier.fillMaxWidth())
+                    Text("${stats.xpToNextLevel} XP to next level • ${stats.verifiedMissions} verified missions • ${stats.currentStreakDays}-day streak")
+                }
+            }
         }
         when (page) {
             "goals" -> Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
