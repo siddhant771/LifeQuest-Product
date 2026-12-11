@@ -11,6 +11,7 @@ import retrofit2.http.PATCH
 import retrofit2.http.Path
 import retrofit2.http.Query
 import retrofit2.http.PUT
+import retrofit2.http.DELETE
 
 interface MissionApi {
     @POST("api/v1/missions")
@@ -18,6 +19,12 @@ interface MissionApi {
 
     @POST("api/v1/missions/series")
     suspend fun createMissionSeries(@Body request: CreateMissionSeriesRequest): List<MissionResponse>
+
+    @GET("api/v1/missions/series/{seriesId}")
+    suspend fun getMissionSeries(@Path("seriesId") seriesId: String): List<MissionResponse>
+
+    @DELETE("api/v1/missions/series/{seriesId}/future")
+    suspend fun cancelFutureSeriesOccurrences(@Path("seriesId") seriesId: String): Int
 
     @PUT("api/v1/missions/{missionId}")
     suspend fun updateMission(
