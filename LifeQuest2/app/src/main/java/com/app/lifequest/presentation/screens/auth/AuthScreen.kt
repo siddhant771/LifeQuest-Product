@@ -36,6 +36,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import com.app.lifequest.data.local.OfflineProofQueue
 import com.app.lifequest.data.dto.remote.network.NetworkModule
 import retrofit2.HttpException
 import kotlinx.coroutines.launch
@@ -49,6 +51,7 @@ fun AuthScreen(onAuthenticated: (needsOnboarding: Boolean) -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
 
     Box(
         modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding(),
@@ -115,6 +118,7 @@ fun AuthScreen(onAuthenticated: (needsOnboarding: Boolean) -> Unit) {
                                             val newAccount = isRegister
                                             if (newAccount) NetworkModule.authRepository.register(displayName.trim(), cleanEmail, password)
                                             NetworkModule.authRepository.login(cleanEmail, password)
+                                            OfflineProofQueue.schedule(context)
                                             val onboardingNeeded = if (newAccount) {
                                                 true
                                             } else {
