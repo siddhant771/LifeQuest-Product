@@ -29,7 +29,7 @@ object TokenStorage {
     }
 
     @Synchronized
-    fun saveAccessToken(token: String) {
+    fun saveAccessToken(token: String, userId: String) {
         require(token.isNotBlank()) { "Access token cannot be blank" }
         val prefs = requirePreferences()
         val cipher = Cipher.getInstance(TRANSFORMATION)
@@ -38,6 +38,7 @@ object TokenStorage {
         prefs.edit()
             .putString(TOKEN_KEY, Base64.encodeToString(encrypted, Base64.NO_WRAP))
             .putString(IV_KEY, Base64.encodeToString(cipher.iv, Base64.NO_WRAP))
+            .putString("session_user_id", userId)
             .apply()
     }
 
@@ -59,8 +60,11 @@ object TokenStorage {
     }
 
     @Synchronized
+    fun getUserId(): String? = preferences?.getString("session_user_id", null)
+
+    @Synchronized
     fun clear() {
-        preferences?.edit()?.remove(TOKEN_KEY)?.remove(IV_KEY)?.apply()
+        preferences?.edit()?.remove(TOKEN_KEY)?.remove(IV_KEY)?.remove("session_user_id")?.apply()
     }
 
     private fun requirePreferences(): android.content.SharedPreferences =
