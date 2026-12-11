@@ -31,6 +31,7 @@ fun HomeScreen(onLogout: () -> Unit) {
     var goalId by remember { mutableStateOf<String?>(null) }
     var roadmapId by remember { mutableStateOf<String?>(null) }
     var milestoneId by remember { mutableStateOf<String?>(null) }
+    var weeklyTargetId by remember { mutableStateOf<String?>(null) }
     var progress by remember { mutableStateOf<ProgressSummaryResponse?>(null) }
     val proofApi = remember { RetrofitClient.retrofit.create(ProofApi::class.java) }
     LaunchedEffect(Unit) {
@@ -109,7 +110,7 @@ fun HomeScreen(onLogout: () -> Unit) {
             }
             "missions" -> {
                 val selected = goalId
-                if (selected != null) MissionScreen(selected)
+                if (selected != null) MissionScreen(selected, weeklyTargetId)
             }
             "assessment" -> {
                 val selected = goalId
@@ -121,7 +122,10 @@ fun HomeScreen(onLogout: () -> Unit) {
             }
             "weekly" -> {
                 val selected = milestoneId
-                if (selected != null) WeeklyTargetScreen(selected)
+                if (selected != null) WeeklyTargetScreen(selected) { targetId ->
+                    weeklyTargetId = targetId
+                    page = "missions"
+                }
             }
         }
         if (page != "goals" && page != "create-goal") {
