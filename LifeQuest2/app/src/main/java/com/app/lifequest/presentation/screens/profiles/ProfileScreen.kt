@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.app.lifequest.data.dto.remote.ProfileUpdateRequest
+import java.time.ZoneId
 
 @Composable
 fun ProfileScreen(
@@ -21,6 +22,7 @@ fun ProfileScreen(
     var avatarUrl by remember { mutableStateOf("") }
     var timezone by remember { mutableStateOf("Asia/Kolkata") }
     var submitted by remember { mutableStateOf(false) }
+    val timezoneValid = remember(timezone) { runCatching { ZoneId.of(timezone.trim()) }.isSuccess }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(isEditing) {
@@ -73,6 +75,13 @@ fun ProfileScreen(
                     singleLine = true,
                     shape = RoundedCornerShape(14.dp)
                 )
+                if (!timezoneValid) {
+                    Text(
+                        "Enter a valid IANA timezone, for example Asia/Kolkata or Europe/London.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
                 OutlinedTextField(
                     value = avatarUrl,
                     onValueChange = { avatarUrl = it.take(500) },
@@ -112,7 +121,7 @@ fun ProfileScreen(
                     )
                     if (isEditing) viewModel.updateProfile(request) else viewModel.saveOnboarding(request)
                 },
-                enabled = timezone.isNotBlank() && bio.length <= 500 && avatarUrl.length <= 500 && uiState !is ProfileUiState.Loading,
+                enabled = timezoneValid && bio.length <= 500 && avatarUrl.length <= 500 && uiState !is ProfileUiState.Loading,
                 modifier = Modifier.fillMaxWidth().height(52.dp),
                 shape = RoundedCornerShape(14.dp)
             ) {
