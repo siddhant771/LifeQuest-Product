@@ -326,6 +326,7 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                                             updatingMissionId = item.id
                                             try {
                                                 NetworkModule.missionRepository.updateMissionStatus(item.id, "IN_PROGRESS")
+                                                MissionReminderScheduler.cancel(context, item.id)
                                                 refresh()
                                             } catch (e: Exception) {
                                                 error = e.message ?: "Unable to start mission"
@@ -384,6 +385,7 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                             val value = proofText.trim()
                             val isUrl = value.startsWith("https://") || value.startsWith("http://")
                             proofApi.submit(selected.id, SubmitProofRequest(if (isUrl) "URL" else "TEXT", value))
+                            MissionReminderScheduler.cancel(context, selected.id)
                             proofMission = null
                             refresh()
                         } catch (e: IOException) {
@@ -391,6 +393,7 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                                 val value = proofText.trim()
                                 val type = if (value.startsWith("http://") || value.startsWith("https://")) "URL" else "TEXT"
                                 OfflineProofQueue.enqueue(context, selected.id, type, value)
+                                MissionReminderScheduler.cancel(context, selected.id)
                                 proofMission = null
                                 error = "No connection. Your proof is saved and will sync when you're online."
                             } catch (queueError: Exception) {
