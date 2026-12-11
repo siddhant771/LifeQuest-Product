@@ -4,6 +4,7 @@ import com.lifequest.goal.repository.GoalRepository;
 import com.lifequest.milestone.repository.MilestoneRepository;
 import com.lifequest.mission.dto.CreateMissionRequest;
 import com.lifequest.mission.dto.MissionResponse;
+import com.lifequest.mission.dto.UpdateMissionRequest;
 import com.lifequest.mission.entity.Mission;
 import com.lifequest.mission.entity.MissionStatus;
 import com.lifequest.mission.repository.MissionRepository;
@@ -43,22 +44,8 @@ public class MissionService {
     @Transactional
     public MissionResponse create(UUID userId, CreateMissionRequest request) {
         verifyGoalOwnership(userId, request.goalId());
-
-        if (request.dueDate() != null && request.dueDate().isBefore(request.scheduledDate())) {
-            throw new IllegalArgumentException("Due date cannot be before scheduled date");
-        }
-
-        if (request.weeklyTargetId() != null) {
-            var weeklyTarget = weeklyTargetRepository.findById(request.weeklyTargetId())
-                    .orElseThrow(() -> new IllegalArgumentException("Weekly target not found"));
-            var milestone = milestoneRepository.findById(weeklyTarget.getMilestoneId())
-                    .orElseThrow(() -> new IllegalArgumentException("Milestone not found"));
-            var roadmap = roadmapRepository.findById(milestone.getRoadmapId())
-                    .orElseThrow(() -> new IllegalArgumentException("Roadmap not found"));
-            if (!roadmap.getGoalId().equals(request.goalId())) {
-                throw new IllegalArgumentException("Weekly target does not belong to this goal");
-            }
-        }
+        validateDates(request.scheduledDate(), request.dueDate());
+        validateWeeklyTarget(request.goalId(), request.weeklyTargetId());
 
         Mission mission = Mission.create(
                 request.goalId(), request.weeklyTargetId(), request.title(),
@@ -66,6 +53,32 @@ public class MissionService {
                 request.estimatedMinutes(), request.scheduledDate(), request.dueDate(),
                 request.xpReward()
         );
+        return toResponse(missionRepository.save(mission));
+    }
+
+    @Transactional
+    public MissionResponse update(UUID userId, UUID missionId, UpdateMissionRequest request) {
+        Mission mission = missionRepository.findById(missionId)
+                .orElseThrow(() -> new IllegalArgumentException("Mission not found"));
+        verifyGoalOwnership(userId, mission.getGoalId());
+
+        if (mission.getStatus() != MissionStatus.PENDING) {
+            throw new IllegalArgumentException("Only pending missions can be edited or rescheduled");
+        }
+
+        validateDates(request.scheduledDate(), request.dueDate());
+        validateWeeklyTarget(mission.getGoalId(), request.weeklyTargetId());
+
+        mission.setWeeklyTargetId(request.weeklyTargetId());
+        mission.setTitle(request.title().trim());
+        mission.setDescription(request.description());
+        mission.setMissionType(request.missionType());
+        mission.setDifficulty(request.difficulty());
+        mission.setEstimatedMinutes(request.estimatedMinutes());
+        mission.setScheduledDate(request.scheduledDate());
+        mission.setDueDate(request.dueDate());
+        mission.setXpReward(request.xpReward());
+        mission.setUpdatedAt(OffsetDateTime.now());
         return toResponse(missionRepository.save(mission));
     }
 
@@ -110,6 +123,25 @@ public class MissionService {
         mission.setCompletedAt(null);
         mission.setUpdatedAt(OffsetDateTime.now());
         return toResponse(missionRepository.save(mission));
+    }
+
+    private void validateDates(LocalDate scheduledDate, LocalDate dueDate) {
+        if (dueDate != null && dueDate.isBefore(scheduledDate)) {
+            throw new IllegalArgumentException("Due date cannot be before scheduled date");
+        }
+    }
+
+    private void validateWeeklyTarget(UUID goalId, UUID weeklyTargetId) {
+        if (weeklyTargetId == null) return;
+        var weeklyTarget = weeklyTargetRepository.findById(weeklyTargetId)
+                .orElseThrow(() -> new IllegalArgumentException("Weekly target not found"));
+        var milestone = milestoneRepository.findById(weeklyTarget.getMilestoneId())
+                .orElseThrow(() -> new IllegalArgumentException("Milestone not found"));
+        var roadmap = roadmapRepository.findById(milestone.getRoadmapId())
+                .orElseThrow(() -> new IllegalArgumentException("Roadmap not found"));
+        if (!roadmap.getGoalId().equals(goalId)) {
+            throw new IllegalArgumentException("Weekly target does not belong to this goal");
+        }
     }
 
     private void verifyGoalOwnership(UUID userId, UUID goalId) {
