@@ -87,6 +87,8 @@ public class UserProfileService {
             profile.setTimezone(request.timezone());
         }
 
+        // Saving the onboarding profile marks the user's setup as complete.
+        profile.setOnboardingCompleted(true);
         profile.setUpdatedAt(OffsetDateTime.now());
 
         UserProfile updated = profileRepository.save(profile);
