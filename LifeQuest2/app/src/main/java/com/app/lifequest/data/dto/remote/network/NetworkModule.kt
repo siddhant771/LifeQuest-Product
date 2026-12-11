@@ -12,7 +12,7 @@ object NetworkModule {
     private val milestoneApi = RetrofitClient.createMilestoneApi()
     private val weeklyTargetApi = RetrofitClient.createWeeklyTargetApi()
 
-    val authApiService = authApi
+    val authRepository = AuthRepository(authApi)
     val healthRepository: HealthRepository = HealthRepositoryImpl(healthApi)
     val profileRepository: ProfileRepository = ProfileRepositoryImpl(profileApi)
     val goalRepository: GoalRepository = GoalRepositoryImpl(goalApi)
