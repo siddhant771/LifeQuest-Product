@@ -4,6 +4,10 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+val lifeQuestBaseUrl = providers.gradleProperty("LIFEQUEST_BASE_URL")
+    .orElse("http://10.0.2.2:8080/")
+    .get()
+
 android {
     namespace = "com.app.lifequest"
     compileSdk {
@@ -16,6 +20,7 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
+        buildConfigField("String", "LIFEQUEST_BASE_URL", "\"$lifeQuestBaseUrl\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -34,6 +39,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
