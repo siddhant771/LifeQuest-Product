@@ -8,6 +8,8 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +31,7 @@ import com.app.lifequest.presentation.screens.assessment.AssessmentScreen
 import com.app.lifequest.presentation.screens.profiles.ProfileScreen
 import com.app.lifequest.presentation.screens.profiles.ProfileViewModel
 import com.app.lifequest.data.dto.remote.ProgressSummaryResponse
+import com.app.lifequest.data.dto.remote.AchievementResponse
 import com.app.lifequest.data.dto.remote.api.ProofApi
 import com.app.lifequest.data.dto.remote.network.RetrofitClient
 
@@ -40,6 +43,7 @@ fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
     var milestoneId by remember { mutableStateOf<String?>(null) }
     var weeklyTargetId by remember { mutableStateOf<String?>(null) }
     var progress by remember { mutableStateOf<ProgressSummaryResponse?>(null) }
+    var achievements by remember { mutableStateOf<List<AchievementResponse>>(emptyList()) }
     val proofApi = remember { RetrofitClient.retrofit.create(ProofApi::class.java) }
 
     val factory = remember {
@@ -55,6 +59,7 @@ fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
         if (page == "goals") goalsVm.loadGoals()
         if (page == "goals" || page == "progress") {
             try { progress = proofApi.progress() } catch (_: Exception) { }
+            try { achievements = proofApi.achievements() } catch (_: Exception) { }
         }
     }
 
@@ -222,7 +227,7 @@ fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
                 }
             } else if (page == "progress") {
                 Column(Modifier.weight(1f)) {
-                    ProgressOverview(progress = progress)
+                    ProgressOverview(progress = progress, achievements = achievements)
                 }
             } else {
                 CreateGoalScreen(viewModel = goalsVm, onGoalCreated = {
@@ -287,7 +292,7 @@ fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
 }
 
 @Composable
-private fun ProgressOverview(progress: ProgressSummaryResponse?) {
+private fun ProgressOverview(progress: ProgressSummaryResponse?, achievements: List<AchievementResponse>) {
     LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
             Text("YOUR JOURNEY", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
@@ -315,6 +320,44 @@ private fun ProgressOverview(progress: ProgressSummaryResponse?) {
             }
             item { Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { StatTile("VERIFIED MISSIONS", progress.verifiedMissions.toString(), "completed", Modifier.weight(1f)); StatTile("CURRENT STREAK", progress.currentStreakDays.toString(), "days", Modifier.weight(1f)) } }
             item { Card(shape = RoundedCornerShape(20.dp)) { Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Text("Keep your momentum", style = MaterialTheme.typography.titleLarge); Text(if (progress.verifiedMissions == 0L) "Complete a mission and submit proof to earn your first verified XP." else "Your progress is built from verified work. Choose your next mission and keep the streak alive.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text("Achievements", style = MaterialTheme.typography.headlineSmall)
+                    Text("Milestones earned through verified effort.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            items(achievements, key = { it.key }) { achievement ->
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (achievement.unlocked) MaterialTheme.colorScheme.secondaryContainer
+                        else MaterialTheme.colorScheme.surface
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Text(achievement.icon, style = MaterialTheme.typography.headlineMedium)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(achievement.title, style = MaterialTheme.typography.titleMedium)
+                            Text(achievement.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (!achievement.unlocked) {
+                                val progressValue = (achievement.currentValue.toFloat() / achievement.threshold).coerceIn(0f, 1f)
+                                LinearProgressIndicator(progress = { progressValue }, modifier = Modifier.fillMaxWidth().padding(top = 5.dp))
+                                Text("${achievement.currentValue} / ${achievement.threshold}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            } else {
+                                Text("UNLOCKED", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                        if (achievement.unlocked) {
+                            Icon(Icons.Default.CheckCircle, contentDescription = "Unlocked")
+                        }
+                    }
+                }
+            }
         }
     }
 }
