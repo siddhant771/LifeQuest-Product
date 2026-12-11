@@ -52,8 +52,8 @@ fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
     val goalsVm: GoalViewModel = viewModel(factory = factory)
     val goalsState by goalsVm.uiState.collectAsState()
     LaunchedEffect(page) {
-        if (page == "goals") {
-            goalsVm.loadGoals()
+        if (page == "goals") goalsVm.loadGoals()
+        if (page == "goals" || page == "progress") {
             try { progress = proofApi.progress() } catch (_: Exception) { }
         }
     }
@@ -79,7 +79,7 @@ fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
             TextButton(onClick = onLogout) { Text("Log out") }
         }
 
-        if (page == "goals" || page == "create-goal") {
+        if (page == "goals" || page == "create-goal" || page == "progress") {
             if (page == "goals") {
                 LazyColumn(
                     modifier = Modifier.weight(1f),
@@ -203,6 +203,8 @@ fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
                         }
                     }
                 }
+            } else if (page == "progress") {
+                ProgressOverview(progress = progress)
             } else {
                 CreateGoalScreen(viewModel = goalsVm, onGoalCreated = {
                     page = "goals"
@@ -253,6 +255,47 @@ fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
                     TextButton(onClick = { page = "goals" }) { Text("All goals") }
                 }
             }
+        }
+
+        if (page == "goals" || page == "progress" || page == "profile") {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                NavigationBarItem(selected = page == "goals", onClick = { page = "goals" }, icon = { Text("⌂", style = MaterialTheme.typography.titleLarge) }, label = { Text("Goals") })
+                NavigationBarItem(selected = page == "progress", onClick = { page = "progress" }, icon = { Text("↗", style = MaterialTheme.typography.titleLarge) }, label = { Text("Progress") })
+                NavigationBarItem(selected = page == "profile", onClick = { page = "profile" }, icon = { Text("◎", style = MaterialTheme.typography.titleLarge) }, label = { Text("Profile") })
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProgressOverview(progress: ProgressSummaryResponse?) {
+    LazyColumn(modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        item {
+            Text("YOUR JOURNEY", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text("Progress", style = MaterialTheme.typography.headlineLarge)
+            Text("Every verified action moves you forward. Keep showing up.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (progress == null) {
+            item { Card(shape = RoundedCornerShape(20.dp)) { Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { CircularProgressIndicator(); Text("Your progress is not available yet.", style = MaterialTheme.typography.titleMedium); Text("Open this tab again when your connection is restored.", color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
+        } else {
+            item {
+                Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)) {
+                    Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("CURRENT LEVEL", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.8f))
+                        Row(verticalAlignment = Alignment.Bottom) {
+                            Text("${progress.level}", style = MaterialTheme.typography.displayMedium, color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.width(10.dp))
+                            Text("Level", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimary)
+                            Spacer(Modifier.weight(1f))
+                            Text("${progress.totalXp} XP", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimary)
+                        }
+                        LinearProgressIndicator(progress = { (progress.xpIntoLevel / 100f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth().height(9.dp).clip(CircleShape), color = MaterialTheme.colorScheme.secondary, trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f))
+                        Text("${progress.xpToNextLevel} XP until your next level", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f))
+                    }
+                }
+            }
+            item { Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { StatTile("VERIFIED MISSIONS", progress.verifiedMissions.toString(), "completed", Modifier.weight(1f)); StatTile("CURRENT STREAK", progress.currentStreakDays.toString(), "days", Modifier.weight(1f)) } }
+            item { Card(shape = RoundedCornerShape(20.dp)) { Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Text("Keep your momentum", style = MaterialTheme.typography.titleLarge); Text(if (progress.verifiedMissions == 0) "Complete a mission and submit proof to earn your first verified XP." else "Your progress is built from verified work. Choose your next mission and keep the streak alive.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
         }
     }
 }
