@@ -14,6 +14,8 @@ import com.app.lifequest.data.dto.remote.CreateMissionRequest
 import com.app.lifequest.data.dto.remote.MissionResponse
 import com.app.lifequest.data.dto.remote.ProofResponse
 import com.app.lifequest.data.dto.remote.SubmitProofRequest
+import com.app.lifequest.data.dto.remote.UpdateMissionRequest
+import com.app.lifequest.data.dto.remote.api.MissionApi
 import com.app.lifequest.data.dto.remote.api.ProofApi
 import com.app.lifequest.data.dto.remote.network.NetworkModule
 import com.app.lifequest.data.dto.remote.network.RetrofitClient
@@ -29,13 +31,17 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val proofApi = remember { RetrofitClient.retrofit.create(ProofApi::class.java) }
+    val missionApi = remember { RetrofitClient.retrofit.create(MissionApi::class.java) }
     var missions by remember(goalId) { mutableStateOf<List<MissionResponse>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var minutes by remember { mutableStateOf("30") }
+    var scheduledDate by remember { mutableStateOf(today) }
+    var savingMission by remember { mutableStateOf(false) }
     var showCreate by remember { mutableStateOf(false) }
+    var editingMission by remember { mutableStateOf<MissionResponse?>(null) }
     var proofMission by remember { mutableStateOf<MissionResponse?>(null) }
     var proofText by remember { mutableStateOf("") }
     var submittingProof by remember { mutableStateOf(false) }
@@ -71,7 +77,7 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("${missions.size} missions", style = MaterialTheme.typography.titleMedium)
-            Button(onClick = { showCreate = true }, shape = RoundedCornerShape(14.dp)) { Text("＋ Add mission") }
+            Button(onClick = { title = ""; description = ""; minutes = "30"; scheduledDate = today; showCreate = true }, shape = RoundedCornerShape(14.dp)) { Text("＋ Add mission") }
         }
         Spacer(Modifier.height(12.dp))
         error?.let {
@@ -131,6 +137,15 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            if (item.status == "PENDING") {
+                                TextButton(onClick = {
+                                    title = item.title
+                                    description = item.description.orEmpty()
+                                    minutes = item.estimatedMinutes.toString()
+                                    scheduledDate = item.scheduledDate
+                                    editingMission = item
+                                }) { Text("Edit / reschedule") }
+                            }
                             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                 Text("${item.estimatedMinutes} min", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(item.scheduledDate, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -306,6 +321,60 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
         )
     }
 
+    if (editingMission != null) {
+        val selected = editingMission!!
+        AlertDialog(
+            onDismissRequest = { if (!savingMission) editingMission = null },
+            title = { Text("Edit mission") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Pending missions can be edited and moved to another date.")
+                    OutlinedTextField(title, { title = it.take(150) }, label = { Text("Mission title") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                    OutlinedTextField(description, { description = it.take(2000) }, label = { Text("What will you do?") }, shape = RoundedCornerShape(12.dp))
+                    OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text("Estimated minutes") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                    OutlinedTextField(scheduledDate, { scheduledDate = it.take(10) }, label = { Text("Scheduled date (YYYY-MM-DD)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = title.isNotBlank() && (minutes.toIntOrNull() ?: 0) in 1..1440 &&
+                        runCatching { java.time.LocalDate.parse(scheduledDate) }.isSuccess && !savingMission,
+                    onClick = {
+                        scope.launch {
+                            savingMission = true
+                            error = null
+                            try {
+                                missionApi.updateMission(
+                                    selected.id,
+                                    UpdateMissionRequest(
+                                        weeklyTargetId = selected.weeklyTargetId,
+                                        title = title.trim(),
+                                        description = description.trim().ifBlank { null },
+                                        missionType = selected.missionType,
+                                        difficulty = selected.difficulty,
+                                        estimatedMinutes = minutes.toInt(),
+                                        scheduledDate = scheduledDate,
+                                        dueDate = selected.dueDate,
+                                        xpReward = selected.xpReward
+                                    )
+                                )
+                                editingMission = null
+                                refresh()
+                            } catch (e: Exception) {
+                                error = e.message ?: "Unable to update mission"
+                            } finally {
+                                savingMission = false
+                            }
+                        }
+                    }
+                ) { Text(if (savingMission) "Saving…" else "Save changes") }
+            },
+            dismissButton = {
+                TextButton(enabled = !savingMission, onClick = { editingMission = null }) { Text("Cancel") }
+            }
+        )
+    }
+
     if (showCreate) {
         AlertDialog(
             onDismissRequest = { showCreate = false },
@@ -330,7 +399,7 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                                     missionType = "DAILY",
                                     difficulty = "EASY",
                                     estimatedMinutes = minutes.toInt(),
-                                    scheduledDate = today,
+                                    scheduledDate = scheduledDate,
                                     dueDate = null,
                                     xpReward = 10
                                 )
