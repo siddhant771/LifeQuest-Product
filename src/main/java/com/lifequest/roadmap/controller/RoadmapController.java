@@ -2,6 +2,7 @@ package com.lifequest.roadmap.controller;
 
 import com.lifequest.roadmap.dto.CreateRoadmapRequest;
 import com.lifequest.roadmap.dto.RoadmapResponse;
+import com.lifequest.roadmap.service.RoadmapGenerationService;
 import com.lifequest.roadmap.service.RoadmapService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -16,9 +17,11 @@ import java.util.UUID;
 @RequestMapping("/api/v1/roadmaps")
 public class RoadmapController {
     private final RoadmapService service;
+    private final RoadmapGenerationService generationService;
 
-    public RoadmapController(RoadmapService service) {
+    public RoadmapController(RoadmapService service, RoadmapGenerationService generationService) {
         this.service = service;
+        this.generationService = generationService;
     }
 
     @PostMapping
@@ -26,6 +29,13 @@ public class RoadmapController {
     public RoadmapResponse create(@AuthenticationPrincipal Jwt jwt,
                                   @Valid @RequestBody CreateRoadmapRequest request) {
         return service.create(userId(jwt), request);
+    }
+
+    @PostMapping("/generate/{goalId}")
+    @ResponseStatus(HttpStatus.CREATED)
+    public List<RoadmapResponse> generate(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID goalId) {
+        generationService.generate(userId(jwt), goalId);
+        return service.getByGoal(userId(jwt), goalId);
     }
 
     @GetMapping("/goal/{goalId}")
