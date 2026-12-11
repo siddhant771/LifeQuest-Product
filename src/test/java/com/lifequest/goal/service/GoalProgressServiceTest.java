@@ -38,15 +38,16 @@ class GoalProgressServiceTest {
 
     @Test
     void calculatesProgressFromVerifiedMissionsOnly() {
+        List<Mission> missions = List.of(
+                mission(MissionStatus.COMPLETED),
+                mission(MissionStatus.COMPLETED),
+                mission(MissionStatus.IN_PROGRESS),
+                mission(MissionStatus.PENDING),
+                mission(MissionStatus.SUBMITTED),
+                mission(MissionStatus.SKIPPED)
+        );
         when(missionRepository.findByGoalIdOrderByScheduledDateAscCreatedAtAsc(goalId))
-                .thenReturn(List.of(
-                        mission(MissionStatus.COMPLETED),
-                        mission(MissionStatus.COMPLETED),
-                        mission(MissionStatus.IN_PROGRESS),
-                        mission(MissionStatus.PENDING),
-                        mission(MissionStatus.SUBMITTED),
-                        mission(MissionStatus.SKIPPED)
-                ));
+                .thenReturn(missions);
 
         var result = service.getProgress(userId, goalId);
 
