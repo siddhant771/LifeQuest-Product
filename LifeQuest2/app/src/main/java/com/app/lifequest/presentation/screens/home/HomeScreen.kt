@@ -26,12 +26,14 @@ import com.app.lifequest.presentation.screens.milestone.MilestoneScreen
 import com.app.lifequest.presentation.screens.weeklytarget.WeeklyTargetScreen
 import com.app.lifequest.presentation.screens.mission.MissionScreen
 import com.app.lifequest.presentation.screens.assessment.AssessmentScreen
+import com.app.lifequest.presentation.screens.profiles.ProfileScreen
+import com.app.lifequest.presentation.screens.profiles.ProfileViewModel
 import com.app.lifequest.data.dto.remote.ProgressSummaryResponse
 import com.app.lifequest.data.dto.remote.api.ProofApi
 import com.app.lifequest.data.dto.remote.network.RetrofitClient
 
 @Composable
-fun HomeScreen(onLogout: () -> Unit) {
+fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
     var page by remember { mutableStateOf("goals") }
     var goalId by remember { mutableStateOf<String?>(null) }
     var roadmapId by remember { mutableStateOf<String?>(null) }
@@ -72,6 +74,7 @@ fun HomeScreen(onLogout: () -> Unit) {
                 Text("LifeQuest", style = MaterialTheme.typography.titleLarge)
                 Text("Your growth, one step at a time", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            TextButton(onClick = { page = "profile" }) { Text("Profile") }
             TextButton(onClick = onLogout) { Text("Log out") }
         }
 
@@ -225,6 +228,11 @@ fun HomeScreen(onLogout: () -> Unit) {
                         weeklyTargetId = targetId
                         page = "missions"
                     } }
+                    "profile" -> ProfileScreen(
+                        viewModel = profileViewModel,
+                        isEditing = true,
+                        onContinue = { page = "goals" }
+                    )
                 }
             }
             Surface(shadowElevation = 4.dp, color = MaterialTheme.colorScheme.surface) {
