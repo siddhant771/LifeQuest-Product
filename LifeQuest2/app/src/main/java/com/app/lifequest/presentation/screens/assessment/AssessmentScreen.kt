@@ -43,7 +43,7 @@ fun AssessmentScreen(goalId: String) {
         Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("How confident do you feel?", style = MaterialTheme.typography.titleMedium)
-                Text("\${confidence.toInt()} out of 5", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
+                Text("${confidence.toInt()} out of 5", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
                 Slider(value = confidence, onValueChange = { confidence = it }, valueRange = 1f..5f, steps = 3)
                 Text("1 = just starting  •  5 = very confident", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -52,7 +52,7 @@ fun AssessmentScreen(goalId: String) {
         Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Time you can commit each week", style = MaterialTheme.typography.titleMedium)
-                Text("\${hours.toInt()} hours / week", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
+                Text("${hours.toInt()} hours / week", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleLarge)
                 Slider(value = hours, onValueChange = { hours = it }, valueRange = 1f..40f, steps = 38)
             }
         }
@@ -114,6 +114,6 @@ fun AssessmentScreen(goalId: String) {
                 }
             }
         }
-        Text("Previous assessments: \${history.size}", style = MaterialTheme.typography.titleSmall)
+        Text("Previous assessments: ${history.size}", style = MaterialTheme.typography.titleSmall)
     }
 }
