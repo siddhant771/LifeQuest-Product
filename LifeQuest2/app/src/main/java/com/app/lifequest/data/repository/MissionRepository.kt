@@ -29,8 +29,16 @@ class MissionRepository(private val missionApi: MissionApi) {
         }
     }
 
-    suspend fun getMissionsByDate(goalId: String, date: String): List<MissionResponse> =
-        missionApi.getMissionsByDate(goalId, date)
+    suspend fun getMissionsByDate(goalId: String, date: String): List<MissionResponse> {
+        return try {
+            missionApi.getMissionsByDate(goalId, date)
+        } catch (networkError: Exception) {
+            val cached = LifeQuestDatabase.get().offlineDao().missionsForGoal(goalId)
+                .mapNotNull { runCatching { gson.fromJson(it.jsonPayload, MissionResponse::class.java) }.getOrNull() }
+                .filter { it.scheduledDate == date }
+            if (cached.isNotEmpty()) cached else throw networkError
+        }
+    }
 
     suspend fun updateMissionStatus(missionId: String, status: String): MissionResponse =
         missionApi.updateMissionStatus(missionId, status)
