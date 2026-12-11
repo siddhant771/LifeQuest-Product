@@ -4,6 +4,7 @@ import com.lifequest.goal.entity.Goal;
 import com.lifequest.goal.repository.GoalRepository;
 import com.lifequest.milestone.repository.MilestoneRepository;
 import com.lifequest.mission.dto.UpdateMissionRequest;
+import com.lifequest.mission.dto.CreateMissionSeriesRequest;
 import com.lifequest.mission.entity.Mission;
 import com.lifequest.mission.entity.MissionDifficulty;
 import com.lifequest.mission.entity.MissionStatus;
@@ -17,6 +18,11 @@ import org.junit.jupiter.api.Test;
 import java.time.LocalDate;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.List;
+import org.mockito.ArgumentCaptor;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.Mockito.doAnswer;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.*;
@@ -84,6 +90,43 @@ class MissionServiceTest {
         assertThrows(IllegalArgumentException.class,
                 () -> service.update(userId, missionId, request));
         verify(missionRepository, never()).save(any());
+    }
+
+
+    @Test
+    void dailySeriesCreatesRequestedNumberOfMissionsOnConsecutiveDates() {
+        when(missionRepository.saveAll(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
+        CreateMissionSeriesRequest request = new CreateMissionSeriesRequest(
+                goalId, null, "Read", null, MissionType.DAILY, MissionDifficulty.EASY,
+                20, LocalDate.parse("2026-12-14"), null, 10, "DAILY", 4
+        );
+
+        var result = service.createSeries(userId, request);
+
+        assertEquals(4, result.size());
+        assertEquals(List.of(
+                LocalDate.parse("2026-12-14"),
+                LocalDate.parse("2026-12-15"),
+                LocalDate.parse("2026-12-16"),
+                LocalDate.parse("2026-12-17")
+        ), result.stream().map(item -> item.scheduledDate()).toList());
+    }
+
+    @Test
+    void weeklySeriesCreatesMissionsSevenDaysApart() {
+        when(missionRepository.saveAll(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
+        CreateMissionSeriesRequest request = new CreateMissionSeriesRequest(
+                goalId, null, "Workout", null, MissionType.DAILY, MissionDifficulty.EASY,
+                30, LocalDate.parse("2026-12-14"), null, 10, "WEEKLY", 3
+        );
+
+        var result = service.createSeries(userId, request);
+
+        assertEquals(List.of(
+                LocalDate.parse("2026-12-14"),
+                LocalDate.parse("2026-12-21"),
+                LocalDate.parse("2026-12-28")
+        ), result.stream().map(item -> item.scheduledDate()).toList());
     }
 
     private UpdateMissionRequest validRequest() {
