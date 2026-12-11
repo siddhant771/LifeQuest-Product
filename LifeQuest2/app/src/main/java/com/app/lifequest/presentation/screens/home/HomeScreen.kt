@@ -221,7 +221,9 @@ fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
                     }
                 }
             } else if (page == "progress") {
-                ProgressOverview(progress = progress)
+                Column(Modifier.weight(1f)) {
+                    ProgressOverview(progress = progress)
+                }
             } else {
                 CreateGoalScreen(viewModel = goalsVm, onGoalCreated = {
                     page = "goals"
