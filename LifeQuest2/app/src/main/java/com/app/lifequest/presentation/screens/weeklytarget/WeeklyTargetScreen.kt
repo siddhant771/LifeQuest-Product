@@ -1,6 +1,7 @@
 package com.app.lifequest.presentation.screens.weeklytarget
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -20,7 +21,12 @@ fun WeeklyTargetScreen(milestoneId: String, onWeeklyTargetClick: (String) -> Uni
     val vm: WeeklyTargetViewModel = viewModel(key = "weekly-targets-$milestoneId", factory = factory)
     val state by vm.uiState.collectAsState()
     var showCreate by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        Column(Modifier.padding(top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("YOUR ROADMAP", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text("Milestones", style = MaterialTheme.typography.headlineLarge)
+            Text("Break the roadmap into meaningful phases you can complete.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Weekly targets", style = MaterialTheme.typography.headlineMedium)
             Button(onClick = { showCreate = true }) { Text("Create") }
@@ -31,9 +37,9 @@ fun WeeklyTargetScreen(milestoneId: String, onWeeklyTargetClick: (String) -> Uni
             is WeeklyTargetUiState.Error -> ErrorPanel(current.message, vm::loadWeeklyTargets)
             is WeeklyTargetUiState.Success -> if (current.targets.isEmpty()) EmptyPanel("No weekly targets yet.") else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(current.targets, key = { it.id }) { item ->
-                    Card(Modifier.fillMaxWidth().clickable { onWeeklyTargetClick(item.id) }) {
+                    Card(Modifier.fillMaxWidth().clickable { onWeeklyTargetClick(item.id) }, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Week ${item.weekNumber}", style = MaterialTheme.typography.labelLarge)
+                            Text("WEEK ${item.weekNumber}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                             Text(item.title, style = MaterialTheme.typography.titleMedium)
                             Text(item.status)
                             Text("${item.startDate} — ${item.endDate}", style = MaterialTheme.typography.bodySmall)
