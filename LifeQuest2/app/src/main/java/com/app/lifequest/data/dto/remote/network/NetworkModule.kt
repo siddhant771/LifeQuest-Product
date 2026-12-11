@@ -11,6 +11,7 @@ object NetworkModule {
     private val roadmapApi = RetrofitClient.createRoadmapApi()
     private val milestoneApi = RetrofitClient.createMilestoneApi()
     private val weeklyTargetApi = RetrofitClient.createWeeklyTargetApi()
+    private val missionApi = RetrofitClient.createMissionApi()
 
     val authRepository = AuthRepository(authApi)
     val healthRepository: HealthRepository = HealthRepositoryImpl(healthApi)
@@ -19,4 +20,5 @@ object NetworkModule {
     val roadmapRepository: RoadmapRepository = RoadmapRepositoryImpl(roadmapApi)
     val milestoneRepository: MilestoneRepository = MilestoneRepositoryImpl(milestoneApi)
     val weeklyTargetRepository: WeeklyTargetRepository = WeeklyTargetRepositoryImpl(weeklyTargetApi)
+    val missionRepository = MissionRepository(missionApi)
 }
