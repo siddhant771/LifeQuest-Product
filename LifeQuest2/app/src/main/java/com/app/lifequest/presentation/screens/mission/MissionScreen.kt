@@ -86,6 +86,8 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
     var savingMission by remember { mutableStateOf(false) }
     var showCreate by remember { mutableStateOf(false) }
     var editingMission by remember { mutableStateOf<MissionResponse?>(null) }
+    var cancelSeriesId by remember { mutableStateOf<String?>(null) }
+    var cancellingSeries by remember { mutableStateOf(false) }
     var proofMission by remember { mutableStateOf<MissionResponse?>(null) }
     var proofText by remember { mutableStateOf("") }
     var submittingProof by remember { mutableStateOf(false) }
@@ -227,6 +229,11 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                                     scheduledDate = item.scheduledDate
                                     editingMission = item
                                 }) { Text("Edit / reschedule") }
+                            }
+                            if (item.recurrenceSeriesId != null && item.status == "PENDING") {
+                                TextButton(onClick = { cancelSeriesId = item.recurrenceSeriesId }) {
+                                    Text("Stop future repeats")
+                                }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                                 Text("${item.estimatedMinutes} min", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -468,6 +475,32 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
             dismissButton = {
                 TextButton(enabled = !savingMission, onClick = { editingMission = null }) { Text("Cancel") }
             }
+        )
+    }
+
+    cancelSeriesId?.let { seriesId ->
+        AlertDialog(
+            onDismissRequest = { if (!cancellingSeries) cancelSeriesId = null },
+            title = { Text("Stop this recurring mission?") },
+            text = { Text("Future pending occurrences will be marked as skipped. Completed and in-progress missions will remain unchanged.") },
+            confirmButton = {
+                TextButton(enabled = !cancellingSeries, onClick = {
+                    scope.launch {
+                        cancellingSeries = true
+                        try {
+                            val count = missionApi.cancelFutureSeriesOccurrences(seriesId)
+                            cancelSeriesId = null
+                            refresh()
+                            error = "Stopped $count future occurrence(s)."
+                        } catch (e: Exception) {
+                            error = e.message ?: "Unable to stop recurring missions"
+                        } finally {
+                            cancellingSeries = false
+                        }
+                    }
+                }) { Text(if (cancellingSeries) "Stopping…" else "Stop future") }
+            },
+            dismissButton = { TextButton(enabled = !cancellingSeries, onClick = { cancelSeriesId = null }) { Text("Keep schedule") } }
         )
     }
 
