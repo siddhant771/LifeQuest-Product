@@ -30,3 +30,14 @@ data class MissionResponse(
     val updatedAt: String,
     val completedAt: String?
 )
+data class UpdateMissionRequest(
+    val weeklyTargetId: String?,
+    val title: String,
+    val description: String?,
+    val missionType: String,
+    val difficulty: String,
+    val estimatedMinutes: Int,
+    val scheduledDate: String,
+    val dueDate: String?,
+    val xpReward: Int
+)
