@@ -19,6 +19,7 @@ import com.app.lifequest.presentation.screens.goal.GoalUiState
 import com.app.lifequest.presentation.screens.roadmap.RoadmapScreen
 import com.app.lifequest.presentation.screens.milestone.MilestoneScreen
 import com.app.lifequest.presentation.screens.weeklytarget.WeeklyTargetScreen
+import com.app.lifequest.presentation.screens.mission.MissionScreen
 
 @Composable
 fun HomeScreen(onLogout: () -> Unit) {
@@ -80,7 +81,16 @@ fun HomeScreen(onLogout: () -> Unit) {
             )
             "roadmaps" -> {
                 val selected = goalId
-                if (selected != null) RoadmapScreen(selected) { id -> roadmapId = id; page = "milestones" }
+                if (selected != null) Column(Modifier.fillMaxSize()) {
+                    Button(onClick = { page = "missions" }, modifier = Modifier.padding(horizontal = 16.dp)) {
+                        Text("Open daily missions")
+                    }
+                    RoadmapScreen(selected) { id -> roadmapId = id; page = "milestones" }
+                }
+            }
+            "missions" -> {
+                val selected = goalId
+                if (selected != null) MissionScreen(selected)
             }
             "milestones" -> {
                 val selected = roadmapId
@@ -96,6 +106,7 @@ fun HomeScreen(onLogout: () -> Unit) {
                 page = when (page) {
                     "weekly" -> "milestones"
                     "milestones" -> "roadmaps"
+                    "missions" -> "roadmaps"
                     else -> "goals"
                 }
             }, modifier = Modifier.padding(12.dp)) { Text("← Back") }
