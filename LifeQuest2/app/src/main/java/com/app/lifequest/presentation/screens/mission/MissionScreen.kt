@@ -165,9 +165,17 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                                 when {
                                     historyLoadingId == item.id -> LinearProgressIndicator(Modifier.fillMaxWidth())
                                     historyError != null -> TextButton(onClick = {
-                                        proofHistory = proofHistory - item.id
-                                        historyError = null
-                                        expandedHistoryId = item.id
+                                        scope.launch {
+                                            historyLoadingId = item.id
+                                            historyError = null
+                                            try {
+                                                proofHistory = proofHistory + (item.id to proofApi.list(item.id))
+                                            } catch (e: Exception) {
+                                                historyError = e.message ?: "Unable to load proof history"
+                                            } finally {
+                                                historyLoadingId = null
+                                            }
+                                        }
                                     }) { Text("Couldn't load history · Retry") }
                                     proofHistory[item.id].isNullOrEmpty() -> Text(
                                         "No proof submitted yet.",
