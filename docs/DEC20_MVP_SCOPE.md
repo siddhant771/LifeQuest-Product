@@ -19,11 +19,11 @@ A signed-in user can define a goal, receive a practical roadmap, break it into m
 - [x] Daily mission persistence, listing, and safe status transitions.
 - [ ] Proof-of-work submission with evidence metadata and review state.
 - [ ] Verified mission completion and idempotent XP ledger.
-- [ ] Assessment questionnaire, scoring, and persisted results.
+- [x] Self-report assessment questionnaire and persisted results (automated baseline scoring and roadmap adaptation remain pending).
 - [ ] Deterministic roadmap generation from goal + assessment.
 - [ ] Progress summary: completed missions, XP, level, streak, and goal health.
-- [ ] Android login/register flow and authenticated home navigation.
-- [ ] Goal, roadmap, milestone, weekly target, mission and proof flows connected end-to-end.
+- [x] Android login/register flow and authenticated home navigation.
+- [ ] Goal, roadmap, milestone, weekly target, mission and proof flows connected end-to-end (proof submission/review is still pending).
 - [ ] Room offline cache and WorkManager retry/sync for queued writes.
 - [ ] Unit/API tests and CI green on both branches.
 - [ ] Local runbook, API examples, environment setup, and release checklist.
