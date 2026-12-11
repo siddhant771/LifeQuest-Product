@@ -104,6 +104,7 @@ class MissionServiceTest {
         var result = service.createSeries(userId, request);
 
         assertEquals(4, result.size());
+        assertEquals(1, result.stream().map(item -> item.recurrenceSeriesId()).distinct().count());
         assertEquals(List.of(
                 LocalDate.parse("2026-12-14"),
                 LocalDate.parse("2026-12-15"),
@@ -122,6 +123,7 @@ class MissionServiceTest {
 
         var result = service.createSeries(userId, request);
 
+        assertEquals(1, result.stream().map(item -> item.recurrenceSeriesId()).distinct().count());
         assertEquals(List.of(
                 LocalDate.parse("2026-12-14"),
                 LocalDate.parse("2026-12-21"),
