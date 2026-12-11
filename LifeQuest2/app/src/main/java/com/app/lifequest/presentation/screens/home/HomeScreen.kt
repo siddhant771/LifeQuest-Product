@@ -314,7 +314,7 @@ private fun ProgressOverview(progress: ProgressSummaryResponse?) {
                 }
             }
             item { Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) { StatTile("VERIFIED MISSIONS", progress.verifiedMissions.toString(), "completed", Modifier.weight(1f)); StatTile("CURRENT STREAK", progress.currentStreakDays.toString(), "days", Modifier.weight(1f)) } }
-            item { Card(shape = RoundedCornerShape(20.dp)) { Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Text("Keep your momentum", style = MaterialTheme.typography.titleLarge); Text(if (progress.verifiedMissions == 0) "Complete a mission and submit proof to earn your first verified XP." else "Your progress is built from verified work. Choose your next mission and keep the streak alive.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
+            item { Card(shape = RoundedCornerShape(20.dp)) { Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { Text("Keep your momentum", style = MaterialTheme.typography.titleLarge); Text(if (progress.verifiedMissions == 0L) "Complete a mission and submit proof to earn your first verified XP." else "Your progress is built from verified work. Choose your next mission and keep the streak alive.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) } } }
         }
     }
 }
