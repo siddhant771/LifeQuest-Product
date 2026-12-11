@@ -7,7 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.*
 import com.app.lifequest.data.dto.remote.network.TokenStorage
 import com.app.lifequest.presentation.screens.auth.AuthScreen
-import com.app.lifequest.presentation.screens.health.HealthScreen
+import com.app.lifequest.presentation.screens.home.HomeScreen
 import com.app.lifequest.presentation.theme.LifeQuestTheme
 
 class MainActivity : ComponentActivity() {
@@ -20,9 +20,11 @@ class MainActivity : ComponentActivity() {
                 var authenticated by remember {
                     mutableStateOf(!TokenStorage.getAccessToken().isNullOrBlank())
                 }
-
                 if (authenticated) {
-                    HealthScreen()
+                    HomeScreen(onLogout = {
+                        TokenStorage.clear()
+                        authenticated = false
+                    })
                 } else {
                     AuthScreen(onAuthenticated = { authenticated = true })
                 }
