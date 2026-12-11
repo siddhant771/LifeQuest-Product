@@ -80,6 +80,8 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
     var description by remember { mutableStateOf("") }
     var minutes by remember { mutableStateOf("30") }
     var scheduledDate by remember { mutableStateOf(today) }
+    var repeatPattern by remember { mutableStateOf("NONE") }
+    var repeatOccurrences by remember { mutableStateOf("7") }
     var savingMission by remember { mutableStateOf(false) }
     var showCreate by remember { mutableStateOf(false) }
     var editingMission by remember { mutableStateOf<MissionResponse?>(null) }
@@ -474,6 +476,15 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
             title = { Text("Create a mission") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Repeat schedule", style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("NONE" to "Once", "DAILY" to "Daily", "WEEKDAYS" to "Weekdays", "WEEKLY" to "Weekly").forEach { (key, label) ->
+                            FilterChip(selected = repeatPattern == key, onClick = { repeatPattern = key }, label = { Text(label) })
+                        }
+                    }
+                    if (repeatPattern != "NONE") {
+                        OutlinedTextField(repeatOccurrences, { repeatOccurrences = it.filter(Char::isDigit).take(2) }, label = { Text("Number of missions (2–30)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                    }
                     OutlinedTextField(title, { title = it }, label = { Text("Mission title") }, singleLine = true, shape = RoundedCornerShape(12.dp))
                     OutlinedTextField(description, { description = it }, label = { Text("What will you do?") }, shape = RoundedCornerShape(12.dp))
                     OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text("Estimated minutes") }, singleLine = true, shape = RoundedCornerShape(12.dp))
@@ -481,10 +492,10 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                 }
             },
             confirmButton = {
-                TextButton(enabled = title.isNotBlank() && (minutes.toIntOrNull() ?: 0) in 1..1440 && runCatching { java.time.LocalDate.parse(scheduledDate) }.isSuccess, onClick = {
+                TextButton(enabled = title.isNotBlank() && (minutes.toIntOrNull() ?: 0) in 1..1440 && runCatching { java.time.LocalDate.parse(scheduledDate) }.isSuccess && (repeatPattern == "NONE" || (repeatOccurrences.toIntOrNull() ?: 0) in 2..30), onClick = {
                     scope.launch {
                         try {
-                            NetworkModule.missionRepository.createMission(
+                            if (repeatPattern == "NONE") NetworkModule.missionRepository.createMission(
                                 CreateMissionRequest(
                                     goalId = goalId,
                                     weeklyTargetId = weeklyTargetId,
@@ -497,10 +508,27 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                                     dueDate = null,
                                     xpReward = 10
                                 )
+                            ) else missionApi.createMissionSeries(
+                                CreateMissionSeriesRequest(
+                                    goalId = goalId,
+                                    weeklyTargetId = weeklyTargetId,
+                                    title = title.trim(),
+                                    description = description.trim().ifBlank { null },
+                                    missionType = "DAILY",
+                                    difficulty = "EASY",
+                                    estimatedMinutes = minutes.toInt(),
+                                    scheduledDate = scheduledDate,
+                                    dueDate = null,
+                                    xpReward = 10,
+                                    repeatPattern = repeatPattern,
+                                    occurrences = repeatOccurrences.toInt()
+                                )
                             )
                             showCreate = false
                             title = ""
                             description = ""
+                            repeatPattern = "NONE"
+                            repeatOccurrences = "7"
                             refresh()
                         } catch (e: Exception) {
                             error = e.message ?: "Unable to create mission"
