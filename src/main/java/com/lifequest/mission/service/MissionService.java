@@ -62,12 +62,15 @@ public class MissionService {
         validateDates(request.scheduledDate(), request.dueDate());
         validateWeeklyTarget(request.goalId(), request.weeklyTargetId());
         List<Mission> created = new java.util.ArrayList<>();
+        UUID seriesId = UUID.randomUUID();
         LocalDate date = request.scheduledDate();
         int count = 0;
         while (count < request.occurrences()) {
             boolean weekday = date.getDayOfWeek() != java.time.DayOfWeek.SATURDAY && date.getDayOfWeek() != java.time.DayOfWeek.SUNDAY;
             if (!"WEEKDAYS".equals(request.repeatPattern()) || weekday) {
-                created.add(Mission.create(request.goalId(), request.weeklyTargetId(), request.title(), request.description(), request.missionType(), request.difficulty(), request.estimatedMinutes(), date, request.dueDate(), request.xpReward()));
+                Mission occurrence = Mission.create(request.goalId(), request.weeklyTargetId(), request.title(), request.description(), request.missionType(), request.difficulty(), request.estimatedMinutes(), date, request.dueDate(), request.xpReward());
+                occurrence.setRecurrenceSeriesId(seriesId);
+                created.add(occurrence);
                 count++;
             }
             date = date.plusDays("WEEKLY".equals(request.repeatPattern()) ? 7 : 1);
@@ -76,6 +79,32 @@ public class MissionService {
             validateDates(created.get(created.size() - 1).getScheduledDate(), request.dueDate());
         }
         return missionRepository.saveAll(created).stream().map(this::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MissionResponse> getSeries(UUID userId, UUID seriesId) {
+        List<Mission> series = missionRepository.findByRecurrenceSeriesIdOrderByScheduledDateAsc(seriesId);
+        if (series.isEmpty()) throw new IllegalArgumentException("Recurring mission series not found");
+        verifyGoalOwnership(userId, series.get(0).getGoalId());
+        return series.stream().map(this::toResponse).toList();
+    }
+
+    @Transactional
+    public int cancelFutureSeriesOccurrences(UUID userId, UUID seriesId) {
+        List<Mission> series = missionRepository.findByRecurrenceSeriesIdOrderByScheduledDateAsc(seriesId);
+        if (series.isEmpty()) throw new IllegalArgumentException("Recurring mission series not found");
+        verifyGoalOwnership(userId, series.get(0).getGoalId());
+        LocalDate today = LocalDate.now();
+        int cancelled = 0;
+        for (Mission mission : series) {
+            if (!mission.getScheduledDate().isBefore(today) && mission.getStatus() == MissionStatus.PENDING) {
+                mission.setStatus(MissionStatus.SKIPPED);
+                mission.setUpdatedAt(OffsetDateTime.now());
+                cancelled++;
+            }
+        }
+        if (cancelled > 0) missionRepository.saveAll(series);
+        return cancelled;
     }
 
     @Transactional
@@ -174,7 +203,7 @@ public class MissionService {
 
     private MissionResponse toResponse(Mission mission) {
         return new MissionResponse(
-                mission.getId(), mission.getGoalId(), mission.getWeeklyTargetId(),
+                mission.getId(), mission.getGoalId(), mission.getWeeklyTargetId(), mission.getRecurrenceSeriesId(),
                 mission.getTitle(), mission.getDescription(), mission.getMissionType(),
                 mission.getDifficulty(), mission.getEstimatedMinutes(), mission.getScheduledDate(),
                 mission.getDueDate(), mission.getStatus(), mission.getXpReward(),
