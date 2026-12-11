@@ -1,8 +1,10 @@
 package com.lifequest.goal.controller;
 
 import com.lifequest.goal.dto.CreateGoalRequest;
+import com.lifequest.goal.dto.GoalProgressResponse;
 import com.lifequest.goal.dto.GoalResponse;
 import com.lifequest.goal.entity.GoalStatus;
+import com.lifequest.goal.service.GoalProgressService;
 import com.lifequest.goal.service.GoalService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -17,9 +19,14 @@ import java.util.UUID;
 @RequestMapping("/api/v1/goals")
 public class GoalController {
     private final GoalService goalService;
+    private final GoalProgressService goalProgressService;
 
-    public GoalController(GoalService goalService) {
+    public GoalController(
+            GoalService goalService,
+            GoalProgressService goalProgressService
+    ) {
         this.goalService = goalService;
+        this.goalProgressService = goalProgressService;
     }
 
     @PostMapping
@@ -37,6 +44,14 @@ public class GoalController {
     @GetMapping("/{goalId}")
     public GoalResponse getGoal(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID goalId) {
         return goalService.getGoal(userId(jwt), goalId);
+    }
+
+    @GetMapping("/{goalId}/progress")
+    public GoalProgressResponse getProgress(
+            @AuthenticationPrincipal Jwt jwt,
+            @PathVariable UUID goalId
+    ) {
+        return goalProgressService.getProgress(userId(jwt), goalId);
     }
 
     @GetMapping("/status/{status}")
