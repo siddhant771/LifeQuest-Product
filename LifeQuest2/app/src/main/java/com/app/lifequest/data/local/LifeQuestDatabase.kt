@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
-@Database(entities = [PendingProofEntity::class, MissionCacheEntity::class], version = 2, exportSchema = false)
+@Database(entities = [PendingProofEntity::class, MissionCacheEntity::class], version = 3, exportSchema = false)
 abstract class LifeQuestDatabase : RoomDatabase() {
     abstract fun offlineDao(): OfflineDao
 
@@ -20,6 +20,12 @@ abstract class LifeQuestDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("ALTER TABLE mission_cache ADD COLUMN ownerUserId TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         fun initialize(context: Context) {
             if (INSTANCE == null) synchronized(this) {
                 if (INSTANCE == null) {
@@ -27,7 +33,7 @@ abstract class LifeQuestDatabase : RoomDatabase() {
                         context.applicationContext,
                         LifeQuestDatabase::class.java,
                         "lifequest-local.db"
-                    ).addMigrations(MIGRATION_1_2).build()
+                    ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
                 }
             }
         }
