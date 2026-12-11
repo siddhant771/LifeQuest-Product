@@ -40,7 +40,7 @@ import com.app.lifequest.data.dto.remote.network.NetworkModule
 import kotlinx.coroutines.launch
 
 @Composable
-fun AuthScreen(onAuthenticated: () -> Unit) {
+fun AuthScreen(onAuthenticated: (isNewAccount: Boolean) -> Unit) {
     var isRegister by remember { mutableStateOf(false) }
     var displayName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -50,17 +50,11 @@ fun AuthScreen(onAuthenticated: () -> Unit) {
     val scope = rememberCoroutineScope()
 
     Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .imePadding(),
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).imePadding(),
         contentAlignment = Alignment.Center
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 32.dp),
+            modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 32.dp),
             verticalArrangement = Arrangement.Center
         ) {
             Surface(
@@ -68,25 +62,17 @@ fun AuthScreen(onAuthenticated: () -> Unit) {
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.padding(bottom = 20.dp)
             ) {
-                Text(
-                    text = "LQ",
-                    color = MaterialTheme.colorScheme.onPrimary,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                )
+                Text("LQ", color = MaterialTheme.colorScheme.onPrimary, style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp))
             }
             Text(
-                text = if (isRegister) "Start your next chapter." else "Make progress feel possible.",
+                if (isRegister) "Start your next chapter." else "Make progress feel possible.",
                 style = MaterialTheme.typography.headlineLarge,
                 color = MaterialTheme.colorScheme.onBackground
             )
             Spacer(Modifier.height(8.dp))
-            Text(
-                text = "Set meaningful goals. Follow a clear plan. Celebrate every step.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Text("Set meaningful goals. Follow a clear plan. Celebrate every step.",
+                style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(28.dp))
 
             Card(
@@ -95,60 +81,27 @@ fun AuthScreen(onAuthenticated: () -> Unit) {
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
-                Column(
-                    modifier = Modifier.padding(22.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    Text(
-                        text = if (isRegister) "Create your account" else "Welcome back",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    Text(
-                        text = if (isRegister) "A few details and your journey begins." else "Sign in to continue building momentum.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-
+                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Text(if (isRegister) "Create your account" else "Welcome back", style = MaterialTheme.typography.titleLarge)
+                    Text(if (isRegister) "A few details and your journey begins." else "Sign in to continue building momentum.",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (isRegister) {
-                        OutlinedTextField(
-                            value = displayName,
-                            onValueChange = { displayName = it; error = null },
-                            label = { Text("Your name") },
-                            modifier = Modifier.fillMaxWidth(),
-                            singleLine = true,
-                            shape = RoundedCornerShape(14.dp)
-                        )
+                        OutlinedTextField(displayName, { displayName = it; error = null },
+                            label = { Text("Your name") }, modifier = Modifier.fillMaxWidth(), singleLine = true,
+                            shape = RoundedCornerShape(14.dp))
                     }
-
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = { email = it; error = null },
-                        label = { Text("Email address") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                    OutlinedTextField(
-                        value = password,
-                        onValueChange = { password = it; error = null },
-                        label = { Text("Password") },
-                        visualTransformation = PasswordVisualTransformation(),
+                    OutlinedTextField(email, { email = it; error = null },
+                        label = { Text("Email address") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp))
+                    OutlinedTextField(password, { password = it; error = null },
+                        label = { Text("Password") }, visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        shape = RoundedCornerShape(14.dp)
-                    )
-
-                    error?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-                    }
-
+                        modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp))
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
                     Button(
                         onClick = {
                             val cleanEmail = email.trim()
-                            val validEmail = cleanEmail.contains("@") &&
-                                cleanEmail.substringAfter("@").contains(".")
+                            val validEmail = cleanEmail.contains("@") && cleanEmail.substringAfter("@").contains(".")
                             when {
                                 !validEmail -> error = "Enter a valid email address."
                                 password.length < 8 -> error = "Password must contain at least 8 characters."
@@ -158,14 +111,12 @@ fun AuthScreen(onAuthenticated: () -> Unit) {
                                     error = null
                                     scope.launch {
                                         try {
-                                            if (isRegister) {
-                                                NetworkModule.authRepository.register(displayName.trim(), cleanEmail, password)
-                                            }
+                                            val newAccount = isRegister
+                                            if (newAccount) NetworkModule.authRepository.register(displayName.trim(), cleanEmail, password)
                                             NetworkModule.authRepository.login(cleanEmail, password)
-                                            onAuthenticated()
+                                            onAuthenticated(newAccount)
                                         } catch (exception: Exception) {
-                                            error = exception.message?.take(180)
-                                                ?: "Unable to connect. Please try again."
+                                            error = exception.message?.take(180) ?: "Unable to connect. Please try again."
                                         } finally {
                                             loading = false
                                         }
@@ -178,40 +129,21 @@ fun AuthScreen(onAuthenticated: () -> Unit) {
                         shape = RoundedCornerShape(14.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
-                        if (loading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.height(20.dp),
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Text(if (isRegister) "Create account" else "Sign in")
-                        }
+                        if (loading) CircularProgressIndicator(modifier = Modifier.height(20.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
+                        else Text(if (isRegister) "Create account" else "Sign in")
                     }
-
                     TextButton(
-                        onClick = {
-                            isRegister = !isRegister
-                            error = null
-                        },
+                        onClick = { isRegister = !isRegister; error = null },
                         enabled = !loading,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text(
-                            if (isRegister) "Already have an account? Sign in"
-                            else "New to LifeQuest? Create an account"
-                        )
+                        Text(if (isRegister) "Already have an account? Sign in" else "New to LifeQuest? Create an account")
                     }
                 }
             }
-
             Spacer(Modifier.height(22.dp))
-            Text(
-                text = "Small steps. Real growth.",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.align(Alignment.CenterHorizontally)
-            )
+            Text("Small steps. Real growth.", style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.align(Alignment.CenterHorizontally))
         }
     }
 }
