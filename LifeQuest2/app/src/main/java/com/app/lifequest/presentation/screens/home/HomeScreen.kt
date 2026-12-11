@@ -196,6 +196,23 @@ fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
                                                 Spacer(Modifier.width(6.dp))
                                                 Text("→", color = MaterialTheme.colorScheme.primary)
                                             }
+                                            Row(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                                verticalAlignment = Alignment.CenterVertically
+                                            ) {
+                                                when (goal.status.uppercase()) {
+                                                    "ACTIVE" -> {
+                                                        TextButton(onClick = { goalsVm.updateGoalStatus(goal.id, "PAUSED") }) { Text("Pause") }
+                                                        TextButton(onClick = { goalsVm.updateGoalStatus(goal.id, "COMPLETED") }) { Text("Complete") }
+                                                    }
+                                                    "PAUSED" -> {
+                                                        TextButton(onClick = { goalsVm.updateGoalStatus(goal.id, "ACTIVE") }) { Text("Resume") }
+                                                        TextButton(onClick = { goalsVm.updateGoalStatus(goal.id, "ARCHIVED") }) { Text("Archive") }
+                                                    }
+                                                    "COMPLETED" -> TextButton(onClick = { goalsVm.updateGoalStatus(goal.id, "ARCHIVED") }) { Text("Archive") }
+                                                }
+                                            }
                                         }
                                     }
                                 }
