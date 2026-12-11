@@ -1,13 +1,12 @@
-
 package com.lifequest.user.controller;
 
 import com.lifequest.user.dto.ProfileResponse;
 import com.lifequest.user.dto.ProfileUpdateRequest;
 import com.lifequest.user.service.UserProfileService;
-
 import jakarta.validation.Valid;
-
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -22,30 +21,24 @@ public class UserProfileController {
         this.profileService = profileService;
     }
 
-    // Temporary testing approach.
-    // Replace with authenticated user ID from JWT later.
-    private UUID getTestUserId() {
-        return UUID.fromString("REPLACE-WITH-REGISTERED-USER-UUID");
-    }
-
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ProfileResponse createProfile() {
-        return profileService.createProfile(getTestUserId());
+    public ProfileResponse createProfile(@AuthenticationPrincipal Jwt jwt) {
+        return profileService.createProfile(userId(jwt));
     }
 
     @GetMapping
-    public ProfileResponse getProfile() {
-        return profileService.getProfile(getTestUserId());
+    public ProfileResponse getProfile(@AuthenticationPrincipal Jwt jwt) {
+        return profileService.getProfile(userId(jwt));
     }
 
     @PutMapping
-    public ProfileResponse updateProfile(
-            @Valid @RequestBody ProfileUpdateRequest request
-    ) {
-        return profileService.updateProfile(
-                getTestUserId(),
-                request
-        );
+    public ProfileResponse updateProfile(@AuthenticationPrincipal Jwt jwt,
+                                         @Valid @RequestBody ProfileUpdateRequest request) {
+        return profileService.updateProfile(userId(jwt), request);
+    }
+
+    private UUID userId(Jwt jwt) {
+        return UUID.fromString(jwt.getSubject());
     }
 }
