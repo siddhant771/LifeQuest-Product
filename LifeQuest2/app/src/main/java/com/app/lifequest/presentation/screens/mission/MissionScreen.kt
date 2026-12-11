@@ -3,11 +3,13 @@ package com.app.lifequest.presentation.screens.mission
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import com.app.lifequest.data.dto.remote.CreateMissionRequest
 import com.app.lifequest.data.dto.remote.MissionResponse
 import com.app.lifequest.data.dto.remote.SubmitProofRequest
@@ -16,10 +18,10 @@ import com.app.lifequest.data.dto.remote.network.NetworkModule
 import com.app.lifequest.data.dto.remote.network.RetrofitClient
 import com.app.lifequest.data.local.OfflineProofQueue
 import kotlinx.coroutines.launch
+import java.io.IOException
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import java.io.IOException
 
 @Composable
 fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
@@ -36,6 +38,7 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
     var proofMission by remember { mutableStateOf<MissionResponse?>(null) }
     var proofText by remember { mutableStateOf("") }
     var submittingProof by remember { mutableStateOf(false) }
+    var updatingMissionId by remember { mutableStateOf<String?>(null) }
     val today = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
 
     fun refresh() {
@@ -54,51 +57,109 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
 
     LaunchedEffect(goalId) { refresh() }
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("Daily missions", style = MaterialTheme.typography.headlineMedium)
-            Button(onClick = { showCreate = true }) { Text("Add") }
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        Column(Modifier.padding(top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("TAKE ACTION", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text("Daily missions", style = MaterialTheme.typography.headlineLarge)
+            Text("Small actions add up. Complete a mission, share proof and earn XP after verification.",
+                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("${missions.size} missions", style = MaterialTheme.typography.titleMedium)
+            Button(onClick = { showCreate = true }, shape = RoundedCornerShape(14.dp)) { Text("＋ Add mission") }
         }
         Spacer(Modifier.height(12.dp))
         error?.let {
-            Text(it, color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = ::refresh) { Text("Retry") }
+            Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)) {
+                Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(it, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onErrorContainer)
+                    TextButton(onClick = ::refresh) { Text("Retry") }
+                }
+            }
         }
-        if (loading) {
-            CircularProgressIndicator()
-        } else if (missions.isEmpty()) {
-            Text("No missions yet. Add a small action you can complete today.")
-        } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+
+        when {
+            loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            missions.isEmpty() -> Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Your first win is waiting.", style = MaterialTheme.typography.titleLarge)
+                    Text("Create a small, specific action you can finish today. You can attach proof when it's done.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Button(onClick = { showCreate = true }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) {
+                        Text("Create a mission")
+                    }
+                }
+            }
+            else -> LazyColumn(
+                modifier = Modifier.weight(1f),
+                contentPadding = PaddingValues(bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 items(missions, key = { it.id }) { item ->
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text(item.title, style = MaterialTheme.typography.titleMedium)
-                            Text("${item.status} • ${item.difficulty} • ${item.estimatedMinutes} min")
-                            Text("${item.scheduledDate} • ${item.xpReward} XP")
-                            item.description?.let { Text(it) }
-                            if (item.status == "PENDING") {
-                                OutlinedButton(onClick = {
-                                    scope.launch {
-                                        try {
-                                            NetworkModule.missionRepository.updateMissionStatus(item.id, "IN_PROGRESS")
-                                            refresh()
-                                        } catch (e: Exception) {
-                                            error = e.message ?: "Unable to update mission"
-                                        }
-                                    }
-                                }) { Text("Start mission") }
-                            }
-                            if (item.status == "IN_PROGRESS") {
-                                Button(onClick = { proofMission = item; proofText = "" }) {
-                                    Text("Submit proof")
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(20.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                    ) {
+                        Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(item.difficulty, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                                Surface(
+                                    color = when (item.status) {
+                                        "COMPLETED" -> MaterialTheme.colorScheme.secondaryContainer
+                                        "SUBMITTED" -> MaterialTheme.colorScheme.tertiaryContainer
+                                        else -> MaterialTheme.colorScheme.surfaceVariant
+                                    },
+                                    shape = RoundedCornerShape(50)
+                                ) {
+                                    Text(item.status.replace('_', ' '), modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                                        style = MaterialTheme.typography.labelSmall)
                                 }
                             }
-                            if (item.status == "SUBMITTED") {
-                                Text("Proof submitted • Awaiting review")
+                            Text(item.title, style = MaterialTheme.typography.titleLarge)
+                            item.description?.takeIf { it.isNotBlank() }?.let {
+                                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
-                            if (item.status == "COMPLETED") {
-                                Text("Verified • ${item.xpReward} XP earned")
+                            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                                Text("${item.estimatedMinutes} min", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(item.scheduledDate, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("＋${item.xpReward} XP", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            }
+                            when (item.status) {
+                                "PENDING" -> OutlinedButton(
+                                    enabled = updatingMissionId == null,
+                                    onClick = {
+                                        scope.launch {
+                                            updatingMissionId = item.id
+                                            try {
+                                                NetworkModule.missionRepository.updateMissionStatus(item.id, "IN_PROGRESS")
+                                                refresh()
+                                            } catch (e: Exception) {
+                                                error = e.message ?: "Unable to start mission"
+                                            } finally {
+                                                updatingMissionId = null
+                                            }
+                                        }
+                                    },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(13.dp)
+                                ) {
+                                    if (updatingMissionId == item.id) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                                    else Text("Start mission")
+                                }
+                                "IN_PROGRESS" -> Button(
+                                    onClick = { proofMission = item; proofText = "" },
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(13.dp)
+                                ) { Text("Submit proof of work") }
+                                "SUBMITTED" -> Text("Proof submitted · Waiting for review", color = MaterialTheme.colorScheme.tertiary, style = MaterialTheme.typography.bodyMedium)
+                                "COMPLETED" -> Text("✓ Verified · ${item.xpReward} XP earned", color = MaterialTheme.colorScheme.secondary, style = MaterialTheme.typography.labelLarge)
                             }
                         }
                     }
@@ -113,14 +174,17 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
             title = { Text("Submit proof of work") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Describe what you completed, or paste a link to your work. The submission will be reviewed before XP is awarded.")
+                    Text("Describe what you completed, or paste a link to your work. XP is awarded after verification.")
                     OutlinedTextField(
                         value = proofText,
                         onValueChange = { proofText = it.take(5000) },
-                        label = { Text("Evidence / reflection / URL") },
+                        label = { Text("Evidence or URL") },
                         modifier = Modifier.fillMaxWidth(),
-                        minLines = 4
+                        minLines = 4,
+                        shape = RoundedCornerShape(14.dp)
                     )
+                    Text("${proofText.length}/5000", style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             },
             confirmButton = {
@@ -141,7 +205,7 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                                 val type = if (value.startsWith("http://") || value.startsWith("https://")) "URL" else "TEXT"
                                 OfflineProofQueue.enqueue(context, selected.id, type, value)
                                 proofMission = null
-                                error = "No connection. Your proof is saved securely and will sync when you're online."
+                                error = "No connection. Your proof is saved and will sync when you're online."
                             } catch (queueError: Exception) {
                                 error = queueError.message ?: "Could not save proof offline"
                             }
@@ -151,7 +215,7 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                             submittingProof = false
                         }
                     }
-                }) { Text(if (submittingProof) "Submitting…" else "Submit") }
+                }) { Text(if (submittingProof) "Submitting…" else "Submit proof") }
             },
             dismissButton = {
                 TextButton(enabled = !submittingProof, onClick = { proofMission = null }) { Text("Cancel") }
@@ -165,9 +229,9 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
             title = { Text("Create a mission") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(title, { title = it }, label = { Text("Mission title") }, singleLine = true)
-                    OutlinedTextField(description, { description = it }, label = { Text("What will you do?") })
-                    OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text("Estimated minutes") }, singleLine = true)
+                    OutlinedTextField(title, { title = it }, label = { Text("Mission title") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                    OutlinedTextField(description, { description = it }, label = { Text("What will you do?") }, shape = RoundedCornerShape(12.dp))
+                    OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text("Estimated minutes") }, singleLine = true, shape = RoundedCornerShape(12.dp))
                 }
             },
             confirmButton = {
@@ -196,7 +260,7 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                             error = e.message ?: "Unable to create mission"
                         }
                     }
-                }) { Text("Create") }
+                }) { Text("Create mission") }
             },
             dismissButton = { TextButton(onClick = { showCreate = false }) { Text("Cancel") } }
         )
