@@ -22,6 +22,7 @@ import java.util.List;
 import org.mockito.ArgumentCaptor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doAnswer;
 
@@ -131,6 +132,34 @@ class MissionServiceTest {
                 LocalDate.parse("2026-12-21"),
                 LocalDate.parse("2026-12-28")
         ), result.stream().map(item -> item.scheduledDate()).toList());
+    }
+
+
+    @Test
+    void cancellingSeriesSkipsOnlyFuturePendingOccurrences() {
+        UUID seriesId = UUID.randomUUID();
+        LocalDate today = LocalDate.now();
+        Mission todayPending = Mission.create(goalId, null, "Read", null, MissionType.DAILY,
+                MissionDifficulty.EASY, 20, today, null, 10);
+        Mission futurePending = Mission.create(goalId, null, "Read", null, MissionType.DAILY,
+                MissionDifficulty.EASY, 20, today.plusDays(1), null, 10);
+        Mission futureCompleted = Mission.create(goalId, null, "Read", null, MissionType.DAILY,
+                MissionDifficulty.EASY, 20, today.plusDays(2), null, 10);
+        todayPending.setRecurrenceSeriesId(seriesId);
+        futurePending.setRecurrenceSeriesId(seriesId);
+        futureCompleted.setRecurrenceSeriesId(seriesId);
+        futureCompleted.setStatus(MissionStatus.COMPLETED);
+        when(missionRepository.findByRecurrenceSeriesIdOrderByScheduledDateAsc(seriesId))
+                .thenReturn(java.util.List.of(todayPending, futurePending, futureCompleted));
+        when(missionRepository.saveAll(anyList())).thenAnswer(invocation -> invocation.getArgument(0));
+
+        int cancelled = service.cancelFutureSeriesOccurrences(userId, seriesId);
+
+        assertEquals(1, cancelled);
+        assertEquals(MissionStatus.PENDING, todayPending.getStatus());
+        assertEquals(MissionStatus.SKIPPED, futurePending.getStatus());
+        assertEquals(MissionStatus.COMPLETED, futureCompleted.getStatus());
+        verify(missionRepository).saveAll(anyList());
     }
 
     private UpdateMissionRequest validRequest() {
