@@ -7,20 +7,24 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import com.app.lifequest.data.dto.remote.CreateMissionRequest
 import com.app.lifequest.data.dto.remote.MissionResponse
 import com.app.lifequest.data.dto.remote.SubmitProofRequest
 import com.app.lifequest.data.dto.remote.api.ProofApi
 import com.app.lifequest.data.dto.remote.network.NetworkModule
 import com.app.lifequest.data.dto.remote.network.RetrofitClient
+import com.app.lifequest.data.local.OfflineProofQueue
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.io.IOException
 
 @Composable
 fun MissionScreen(goalId: String) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val proofApi = remember { RetrofitClient.retrofit.create(ProofApi::class.java) }
     var missions by remember(goalId) { mutableStateOf<List<MissionResponse>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
@@ -131,6 +135,16 @@ fun MissionScreen(goalId: String) {
                             proofApi.submit(selected.id, SubmitProofRequest(if (isUrl) "URL" else "TEXT", value))
                             proofMission = null
                             refresh()
+                        } catch (e: IOException) {
+                            try {
+                                val value = proofText.trim()
+                                val type = if (value.startsWith("http://") || value.startsWith("https://")) "URL" else "TEXT"
+                                OfflineProofQueue.enqueue(context, selected.id, type, value)
+                                proofMission = null
+                                error = "No connection. Your proof is saved securely and will sync when you're online."
+                            } catch (queueError: Exception) {
+                                error = queueError.message ?: "Could not save proof offline"
+                            }
                         } catch (e: Exception) {
                             error = e.message ?: "Proof submission failed"
                         } finally {
