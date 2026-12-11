@@ -47,4 +47,5 @@ object RetrofitClient {
     fun createMilestoneApi(): MilestoneApi = retrofit.create(MilestoneApi::class.java)
     fun createWeeklyTargetApi(): WeeklyTargetApi = retrofit.create(WeeklyTargetApi::class.java)
     fun createMissionApi(): MissionApi = retrofit.create(MissionApi::class.java)
+    fun createProofApi(): ProofApi = retrofit.create(ProofApi::class.java)
 }
