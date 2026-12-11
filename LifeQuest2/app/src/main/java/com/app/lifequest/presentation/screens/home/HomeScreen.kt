@@ -42,10 +42,6 @@ fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
     var progress by remember { mutableStateOf<ProgressSummaryResponse?>(null) }
     val proofApi = remember { RetrofitClient.retrofit.create(ProofApi::class.java) }
 
-    LaunchedEffect(Unit) {
-        try { progress = proofApi.progress() } catch (_: Exception) { }
-    }
-
     val factory = remember {
         object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -55,7 +51,12 @@ fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
     }
     val goalsVm: GoalViewModel = viewModel(factory = factory)
     val goalsState by goalsVm.uiState.collectAsState()
-    LaunchedEffect(Unit) { goalsVm.loadGoals() }
+    LaunchedEffect(page) {
+        if (page == "goals") {
+            goalsVm.loadGoals()
+            try { progress = proofApi.progress() } catch (_: Exception) { }
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(
