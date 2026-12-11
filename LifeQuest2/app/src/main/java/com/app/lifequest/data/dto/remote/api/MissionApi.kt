@@ -15,6 +15,9 @@ interface MissionApi {
     @POST("api/v1/missions")
     suspend fun createMission(@Body request: CreateMissionRequest): MissionResponse
 
+    @POST("api/v1/missions/series")
+    suspend fun createMissionSeries(@Body request: CreateMissionSeriesRequest): List<MissionResponse>
+
     @PUT("api/v1/missions/{missionId}")
     suspend fun updateMission(
         @Path("missionId") missionId: String,
