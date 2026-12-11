@@ -22,7 +22,7 @@ A feature is complete only when its Android experience, backend behavior, securi
 
 - [x] Create/list goals with ownership validation.
 - [x] Goal fields for category, current level, target outcome, dates, and daily time commitment.
-- [ ] Edit, archive, pause, resume, and delete goals.
+- [ ] Edit and delete goals. (Pause, resume, and archive are implemented; verify end-to-end before marking this item complete.)
 - [ ] Category picker with validated supported categories and helpful descriptions.
 - [ ] Goal prioritization and active-goal selection.
 - [ ] Timezone-aware scheduling and date handling throughout the app.
@@ -47,7 +47,7 @@ A feature is complete only when its Android experience, backend behavior, securi
 - [x] Internal proof review and approval/rejection.
 - [x] XP awarded only after approval, with duplicate protection.
 - [x] Local mission cache and queued proof retry foundation.
-- [ ] User-facing proof review history and reviewer feedback.
+- [x] User-facing proof review history and reviewer feedback.
 - [ ] Image/file evidence upload with safe storage and limits.
 - [ ] Mission edit, reschedule, skip, and cancellation.
 - [ ] Reliable sync conflict handling, retry visibility, and manual retry.
@@ -57,7 +57,7 @@ A feature is complete only when its Android experience, backend behavior, securi
 
 - [x] XP ledger, level calculation, verified mission count, and streak summary API.
 - [x] Basic XP and streak dashboard card.
-- [ ] Achievement definitions, unlock rules, and achievement gallery.
+- [x] Achievement definitions, unlock rules, and achievement gallery.
 - [ ] Badges and milestone celebrations.
 - [ ] Goal-specific progress and completion percentages.
 - [ ] Streak recovery rules, rest days, and timezone correctness.
