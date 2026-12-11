@@ -7,7 +7,7 @@ plugins {
 android {
     namespace = "com.app.lifequest"
     compileSdk {
-        version = release(36)
+        version = release(37)
     }
 
     defaultConfig {
