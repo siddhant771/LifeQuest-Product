@@ -46,4 +46,5 @@ object RetrofitClient {
     fun createRoadmapApi(): RoadmapApi = retrofit.create(RoadmapApi::class.java)
     fun createMilestoneApi(): MilestoneApi = retrofit.create(MilestoneApi::class.java)
     fun createWeeklyTargetApi(): WeeklyTargetApi = retrofit.create(WeeklyTargetApi::class.java)
+    fun createMissionApi(): MissionApi = retrofit.create(MissionApi::class.java)
 }
