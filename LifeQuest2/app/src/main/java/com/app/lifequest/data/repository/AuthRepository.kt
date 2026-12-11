@@ -27,7 +27,7 @@ class AuthRepository(private val authApi: AuthApi) {
         val response = authApi.login(
             LoginRequest(email = email.trim(), password = password)
         )
-        TokenStorage.saveAccessToken(response.accessToken)
+        TokenStorage.saveAccessToken(response.accessToken, response.userId)
         return response
     }
 
