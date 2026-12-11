@@ -30,7 +30,7 @@ class MainActivity : ComponentActivity() {
                         authenticated = false
                     })
                 } else {
-                    AuthScreen(onAuthenticated = { authenticated = true })
+                    AuthScreen(onAuthenticated = { OfflineProofQueue.schedule(applicationContext); authenticated = true })
                 }
             }
         }
