@@ -2,16 +2,24 @@ package com.app.lifequest.data.dto.remote.api
 
 import com.app.lifequest.data.dto.remote.CreateMissionRequest
 import com.app.lifequest.data.dto.remote.MissionResponse
+import com.app.lifequest.data.dto.remote.UpdateMissionRequest
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PATCH
 import retrofit2.http.Path
 import retrofit2.http.Query
+import retrofit2.http.PUT
 
 interface MissionApi {
     @POST("api/v1/missions")
     suspend fun createMission(@Body request: CreateMissionRequest): MissionResponse
+
+    @PUT("api/v1/missions/{missionId}")
+    suspend fun updateMission(
+        @Path("missionId") missionId: String,
+        @Body request: UpdateMissionRequest
+    ): MissionResponse
 
     @GET("api/v1/missions/goal/{goalId}")
     suspend fun getMissionsByGoal(@Path("goalId") goalId: String): List<MissionResponse>
