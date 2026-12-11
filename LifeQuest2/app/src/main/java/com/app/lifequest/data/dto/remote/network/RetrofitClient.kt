@@ -8,10 +8,28 @@ import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
     private const val BASE_URL = "http://192.168.1.2:8080/"
+
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
-        level = HttpLoggingInterceptor.Level.BODY
+        // Never log request bodies: login/register bodies contain passwords.
+        // BASIC also avoids writing bearer-token headers to Logcat.
+        level = HttpLoggingInterceptor.Level.BASIC
     }
+
+    private val authInterceptor = okhttp3.Interceptor { chain ->
+        val original = chain.request()
+        val token = TokenStorage.getAccessToken()
+        val request = if (token.isNullOrBlank()) {
+            original
+        } else {
+            original.newBuilder()
+                .header("Authorization", "Bearer $token")
+                .build()
+        }
+        chain.proceed(request)
+    }
+
     private val okHttpClient = OkHttpClient.Builder()
+        .addInterceptor(authInterceptor)
         .addInterceptor(loggingInterceptor)
         .build()
 
@@ -21,10 +39,12 @@ object RetrofitClient {
         .addConverterFactory(GsonConverterFactory.create())
         .build()
 
+    fun createAuthApi(): AuthApi = retrofit.create(AuthApi::class.java)
     fun createHealthApi(): HealthApi = retrofit.create(HealthApi::class.java)
     fun createProfileApi(): ProfileApi = retrofit.create(ProfileApi::class.java)
     fun createGoalApi(): GoalApi = retrofit.create(GoalApi::class.java)
     fun createRoadmapApi(): RoadmapApi = retrofit.create(RoadmapApi::class.java)
     fun createMilestoneApi(): MilestoneApi = retrofit.create(MilestoneApi::class.java)
     fun createWeeklyTargetApi(): WeeklyTargetApi = retrofit.create(WeeklyTargetApi::class.java)
+    fun createMissionApi(): MissionApi = retrofit.create(MissionApi::class.java)
 }
