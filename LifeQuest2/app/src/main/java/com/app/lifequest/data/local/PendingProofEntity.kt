@@ -1,5 +1,6 @@
 package com.app.lifequest.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -10,5 +11,5 @@ data class PendingProofEntity(
     val evidenceType: String,
     val evidenceContent: String,
     val createdAt: Long,
-    val ownerUserId: String
+    @ColumnInfo(defaultValue = "''") val ownerUserId: String = ""
 )
