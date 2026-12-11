@@ -1,14 +1,13 @@
-
 package com.lifequest.goal.controller;
 
 import com.lifequest.goal.dto.CreateGoalRequest;
 import com.lifequest.goal.dto.GoalResponse;
 import com.lifequest.goal.entity.GoalStatus;
 import com.lifequest.goal.service.GoalService;
-
 import jakarta.validation.Valid;
-
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -17,55 +16,43 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/goals")
 public class GoalController {
-
     private final GoalService goalService;
 
     public GoalController(GoalService goalService) {
         this.goalService = goalService;
     }
 
-    // Temporary testing approach.
-    // Replace with authenticated user ID later.
-    private UUID getTestUserId() {
-        return UUID.fromString(
-                "REPLACE-WITH-REGISTERED-USER-UUID"
-        );
-    }
-
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public GoalResponse createGoal(
-            @Valid @RequestBody CreateGoalRequest request
-    ) {
-        return goalService.createGoal(getTestUserId(), request);
+    public GoalResponse createGoal(@AuthenticationPrincipal Jwt jwt,
+                                   @Valid @RequestBody CreateGoalRequest request) {
+        return goalService.createGoal(userId(jwt), request);
     }
 
     @GetMapping
-    public List<GoalResponse> getAllGoals() {
-        return goalService.getAllGoals(getTestUserId());
+    public List<GoalResponse> getAllGoals(@AuthenticationPrincipal Jwt jwt) {
+        return goalService.getAllGoals(userId(jwt));
     }
 
     @GetMapping("/{goalId}")
-    public GoalResponse getGoal(@PathVariable UUID goalId) {
-        return goalService.getGoal(getTestUserId(), goalId);
+    public GoalResponse getGoal(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID goalId) {
+        return goalService.getGoal(userId(jwt), goalId);
     }
 
     @GetMapping("/status/{status}")
-    public List<GoalResponse> getGoalsByStatus(
-            @PathVariable GoalStatus status
-    ) {
-        return goalService.getGoalsByStatus(
-                getTestUserId(), status
-        );
+    public List<GoalResponse> getGoalsByStatus(@AuthenticationPrincipal Jwt jwt,
+                                               @PathVariable GoalStatus status) {
+        return goalService.getGoalsByStatus(userId(jwt), status);
     }
 
     @PatchMapping("/{goalId}/status")
-    public GoalResponse updateStatus(
-            @PathVariable UUID goalId,
-            @RequestParam GoalStatus status
-    ) {
-        return goalService.updateStatus(
-                getTestUserId(), goalId, status
-        );
+    public GoalResponse updateStatus(@AuthenticationPrincipal Jwt jwt,
+                                     @PathVariable UUID goalId,
+                                     @RequestParam GoalStatus status) {
+        return goalService.updateStatus(userId(jwt), goalId, status);
+    }
+
+    private UUID userId(Jwt jwt) {
+        return UUID.fromString(jwt.getSubject());
     }
 }
