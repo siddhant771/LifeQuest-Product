@@ -46,7 +46,12 @@ public class ProofService {
 
     @Transactional
     public ProofResponse submit(UUID userId, UUID missionId, SubmitProofRequest request) {
-        Mission mission = ownedMission(userId, missionId);
+        // Serialize submissions for this mission so concurrent requests cannot both pass the pending-proof check.
+        Mission mission = missionRepository.findByIdForUpdate(missionId)
+                .orElseThrow(() -> new IllegalArgumentException("Mission not found"));
+        goalRepository.findById(mission.getGoalId())
+                .filter(goal -> goal.getUserId().equals(userId))
+                .orElseThrow(() -> new IllegalArgumentException("Mission not found"));
         if (mission.getStatus() != MissionStatus.IN_PROGRESS) {
             throw new IllegalArgumentException("Start the mission before submitting proof");
         }
