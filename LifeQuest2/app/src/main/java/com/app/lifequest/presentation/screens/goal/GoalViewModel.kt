@@ -35,6 +35,7 @@ class GoalViewModel(
 
     fun createGoal(request: CreateGoalRequest) {
         viewModelScope.launch {
+            _uiState.value = GoalUiState.Loading
             try {
                 repository.createGoal(request)
                 loadGoals()
