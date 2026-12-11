@@ -107,6 +107,15 @@ public class Mission {
     public OffsetDateTime getUpdatedAt() { return updatedAt; }
     public OffsetDateTime getCompletedAt() { return completedAt; }
 
+    public void setWeeklyTargetId(UUID weeklyTargetId) { this.weeklyTargetId = weeklyTargetId; }
+    public void setTitle(String title) { this.title = title; }
+    public void setDescription(String description) { this.description = description; }
+    public void setMissionType(MissionType missionType) { this.missionType = missionType; }
+    public void setDifficulty(MissionDifficulty difficulty) { this.difficulty = difficulty; }
+    public void setEstimatedMinutes(Integer estimatedMinutes) { this.estimatedMinutes = estimatedMinutes; }
+    public void setScheduledDate(LocalDate scheduledDate) { this.scheduledDate = scheduledDate; }
+    public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
+    public void setXpReward(Integer xpReward) { this.xpReward = xpReward; }
     public void setStatus(MissionStatus status) { this.status = status; }
     public void setUpdatedAt(OffsetDateTime updatedAt) { this.updatedAt = updatedAt; }
     public void setCompletedAt(OffsetDateTime completedAt) { this.completedAt = completedAt; }
