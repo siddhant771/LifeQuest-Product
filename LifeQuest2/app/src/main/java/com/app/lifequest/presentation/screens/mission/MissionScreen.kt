@@ -1,6 +1,8 @@
 package com.app.lifequest.presentation.screens.mission
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +36,18 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
     val proofApi = remember { RetrofitClient.retrofit.create(ProofApi::class.java) }
     val missionApi = remember { RetrofitClient.retrofit.create(MissionApi::class.java) }
     var missions by remember(goalId) { mutableStateOf<List<MissionResponse>>(emptyList()) }
+    var selectedFilter by remember { mutableStateOf("ALL") }
+    val activeStatuses = setOf("PENDING", "IN_PROGRESS")
+    fun missionBucket(mission: MissionResponse): String {
+        if (mission.status !in activeStatuses) return "DONE"
+        val scheduled = runCatching { java.time.LocalDate.parse(mission.scheduledDate) }.getOrNull() ?: return "UPCOMING"
+        val due = mission.dueDate?.let { runCatching { java.time.LocalDate.parse(it) }.getOrNull() } ?: scheduled
+        val current = java.time.LocalDate.parse(today)
+        return when { due.isBefore(current) -> "OVERDUE"; scheduled.isAfter(current) -> "UPCOMING"; else -> "TODAY" }
+    }
+    val filteredMissions = remember(missions, selectedFilter, today) {
+        if (selectedFilter == "ALL") missions else missions.filter { missionBucket(it) == selectedFilter }.sortedBy { it.scheduledDate }
+    }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
     var title by remember { mutableStateOf("") }
@@ -90,6 +104,15 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
             }
         }
 
+        if (!loading && missions.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("ALL" to "All", "TODAY" to "Today", "UPCOMING" to "Upcoming", "OVERDUE" to "Overdue").forEach { (key, label) ->
+                    val count = if (key == "ALL") missions.size else missions.count { missionBucket(it) == key }
+                    FilterChip(selected = selectedFilter == key, onClick = { selectedFilter = key }, label = { Text("$label ($count)") })
+                }
+            }
+        }
+
         when {
             loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
             missions.isEmpty() -> Card(
@@ -106,12 +129,18 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                     }
                 }
             }
+            filteredMissions.isEmpty() -> Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Nothing in this view yet", style = MaterialTheme.typography.titleMedium)
+                    Text("Choose another filter or schedule a mission for this date range.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
             else -> LazyColumn(
                 modifier = Modifier.weight(1f),
                 contentPadding = PaddingValues(bottom = 20.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                items(missions, key = { it.id }) { item ->
+                items(filteredMissions, key = { it.id }) { item ->
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(20.dp),
@@ -334,7 +363,6 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                     OutlinedTextField(description, { description = it.take(2000) }, label = { Text("What will you do?") }, shape = RoundedCornerShape(12.dp))
                     OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text("Estimated minutes") }, singleLine = true, shape = RoundedCornerShape(12.dp))
                     OutlinedTextField(scheduledDate, { scheduledDate = it.take(10) }, label = { Text("Scheduled date (YYYY-MM-DD)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
-                    OutlinedTextField(scheduledDate, { scheduledDate = it.take(10) }, label = { Text("Scheduled date (YYYY-MM-DD)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
                 }
             },
             confirmButton = {
@@ -386,10 +414,11 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                     OutlinedTextField(title, { title = it }, label = { Text("Mission title") }, singleLine = true, shape = RoundedCornerShape(12.dp))
                     OutlinedTextField(description, { description = it }, label = { Text("What will you do?") }, shape = RoundedCornerShape(12.dp))
                     OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text("Estimated minutes") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                    OutlinedTextField(scheduledDate, { scheduledDate = it.take(10) }, label = { Text("Scheduled date (YYYY-MM-DD)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
                 }
             },
             confirmButton = {
-                TextButton(enabled = title.isNotBlank() && (minutes.toIntOrNull() ?: 0) in 1..1440, onClick = {
+                TextButton(enabled = title.isNotBlank() && (minutes.toIntOrNull() ?: 0) in 1..1440 && runCatching { java.time.LocalDate.parse(scheduledDate) }.isSuccess, onClick = {
                     scope.launch {
                         try {
                             NetworkModule.missionRepository.createMission(
