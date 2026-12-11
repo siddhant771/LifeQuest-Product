@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.app.lifequest.data.dto.remote.CreateMissionRequest
 import com.app.lifequest.data.dto.remote.MissionResponse
+import com.app.lifequest.data.dto.remote.ProofResponse
 import com.app.lifequest.data.dto.remote.SubmitProofRequest
 import com.app.lifequest.data.dto.remote.api.ProofApi
 import com.app.lifequest.data.dto.remote.network.NetworkModule
@@ -39,6 +40,10 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
     var proofText by remember { mutableStateOf("") }
     var submittingProof by remember { mutableStateOf(false) }
     var updatingMissionId by remember { mutableStateOf<String?>(null) }
+    var proofHistory by remember { mutableStateOf<Map<String, List<ProofResponse>>>(emptyMap()) }
+    var historyLoadingId by remember { mutableStateOf<String?>(null) }
+    var historyError by remember { mutableStateOf<String?>(null) }
+    var expandedHistoryId by remember { mutableStateOf<String?>(null) }
     val today = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
 
     fun refresh() {
@@ -130,6 +135,75 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                                 Text("${item.estimatedMinutes} min", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(item.scheduledDate, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text("＋${item.xpReward} XP", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            }
+                            TextButton(
+                                enabled = historyLoadingId == null,
+                                onClick = {
+                                    if (expandedHistoryId == item.id) {
+                                        expandedHistoryId = null
+                                    } else {
+                                        expandedHistoryId = item.id
+                                        if (!proofHistory.containsKey(item.id)) {
+                                            scope.launch {
+                                                historyLoadingId = item.id
+                                                historyError = null
+                                                try {
+                                                    proofHistory = proofHistory + (item.id to proofApi.list(item.id))
+                                                } catch (e: Exception) {
+                                                    historyError = e.message ?: "Unable to load proof history"
+                                                } finally {
+                                                    historyLoadingId = null
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            ) {
+                                Text(if (expandedHistoryId == item.id) "Hide proof history" else "View proof history")
+                            }
+                            if (expandedHistoryId == item.id) {
+                                when {
+                                    historyLoadingId == item.id -> LinearProgressIndicator(Modifier.fillMaxWidth())
+                                    historyError != null -> TextButton(onClick = {
+                                        proofHistory = proofHistory - item.id
+                                        historyError = null
+                                        expandedHistoryId = item.id
+                                    }) { Text("Couldn't load history · Retry") }
+                                    proofHistory[item.id].isNullOrEmpty() -> Text(
+                                        "No proof submitted yet.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        proofHistory[item.id].orEmpty().forEach { proof ->
+                                            Surface(
+                                                modifier = Modifier.fillMaxWidth(),
+                                                shape = RoundedCornerShape(14.dp),
+                                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                                            ) {
+                                                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                                        Text(
+                                                            proof.status.replace('_', ' '),
+                                                            style = MaterialTheme.typography.labelLarge,
+                                                            color = when (proof.status) {
+                                                                "APPROVED" -> MaterialTheme.colorScheme.primary
+                                                                "REJECTED" -> MaterialTheme.colorScheme.error
+                                                                else -> MaterialTheme.colorScheme.tertiary
+                                                            },
+                                                            modifier = Modifier.weight(1f)
+                                                        )
+                                                        Text(proof.submittedAt.take(10), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    }
+                                                    Text(proof.evidenceContent, style = MaterialTheme.typography.bodySmall, maxLines = 3)
+                                                    proof.reviewNote?.takeIf { it.isNotBlank() }?.let { note ->
+                                                        Text("Reviewer feedback: $note", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
                             }
                             when (item.status) {
                                 "PENDING" -> OutlinedButton(
