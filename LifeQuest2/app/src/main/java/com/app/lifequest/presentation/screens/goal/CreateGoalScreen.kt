@@ -51,7 +51,27 @@ fun CreateGoalScreen(viewModel: GoalViewModel, onGoalCreated: () -> Unit) {
         Text("Give your ambition a clear direction. You can refine the plan as you grow.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(title, { title = it }, label = { Text("What do you want to achieve?") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp))
         OutlinedTextField(description, { description = it }, label = { Text("Why does this matter? (optional)") }, modifier = Modifier.fillMaxWidth(), minLines = 2, shape = RoundedCornerShape(14.dp))
-        OutlinedTextField(category, { category = it.uppercase() }, label = { Text("Category (e.g. TECHNOLOGY, FITNESS, ACADEMICS)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Choose your focus area", style = MaterialTheme.typography.titleMedium)
+            val categories = listOf(
+                "TECHNOLOGY" to "Technology",
+                "CAREER" to "Career",
+                "ACADEMICS" to "Academics",
+                "FITNESS" to "Fitness",
+                "SPORTS" to "Sports",
+                "PERSONAL" to "Personal"
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                categories.take(3).forEach { (value, label) ->
+                    FilterChip(selected = category == value, onClick = { category = value }, label = { Text(label) })
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                categories.drop(3).forEach { (value, label) ->
+                    FilterChip(selected = category == value, onClick = { category = value }, label = { Text(label) })
+                }
+            }
+        }
         OutlinedTextField(currentLevel, { currentLevel = it }, label = { Text("Where are you starting from?") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp))
         OutlinedTextField(targetOutcome, { targetOutcome = it }, label = { Text("What does success look like?") }, modifier = Modifier.fillMaxWidth(), minLines = 2, shape = RoundedCornerShape(14.dp))
         OutlinedTextField(startDate, { startDate = it }, label = { Text("Start date (YYYY-MM-DD)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, shape = RoundedCornerShape(14.dp))
