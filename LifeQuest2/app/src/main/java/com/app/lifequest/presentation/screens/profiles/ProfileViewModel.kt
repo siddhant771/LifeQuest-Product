@@ -57,6 +57,7 @@ class ProfileViewModel(
 
     fun updateProfile(request: ProfileUpdateRequest) {
         viewModelScope.launch {
+            _uiState.value = ProfileUiState.Loading
             try {
                 val profile = repository.updateProfile(request)
                 _uiState.value = ProfileUiState.Success(profile)
