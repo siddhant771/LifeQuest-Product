@@ -6,6 +6,7 @@ import androidx.work.WorkerParameters
 import com.app.lifequest.data.dto.remote.SubmitProofRequest
 import com.app.lifequest.data.dto.remote.api.ProofApi
 import com.app.lifequest.data.dto.remote.network.RetrofitClient
+import com.app.lifequest.data.dto.remote.network.TokenStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import retrofit2.HttpException
@@ -15,9 +16,10 @@ class ProofSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
         LifeQuestDatabase.initialize(applicationContext)
         val dao = LifeQuestDatabase.get().offlineDao()
+        val activeUserId = TokenStorage.getUserId() ?: return@withContext Result.success()
         val api = RetrofitClient.retrofit.create(ProofApi::class.java)
         try {
-            dao.pendingProofs().forEach { proof ->
+            dao.pendingProofs().filter { it.ownerUserId == activeUserId }.forEach { proof ->
                 try {
                     api.submit(proof.missionId, SubmitProofRequest(proof.evidenceType, proof.evidenceContent))
                     dao.deleteProof(proof.id)
