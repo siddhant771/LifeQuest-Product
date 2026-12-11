@@ -41,7 +41,7 @@ import retrofit2.HttpException
 import kotlinx.coroutines.launch
 
 @Composable
-fun AuthScreen(onAuthenticated: (isNewAccount: Boolean) -> Unit) {
+fun AuthScreen(onAuthenticated: (needsOnboarding: Boolean) -> Unit) {
     var isRegister by remember { mutableStateOf(false) }
     var displayName by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
