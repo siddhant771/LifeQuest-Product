@@ -25,7 +25,7 @@ object OfflineProofQueue {
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(
             "lifequest-proof-sync",
-            ExistingWorkPolicy.KEEP,
+            ExistingWorkPolicy.APPEND_OR_REPLACE,
             request
         )
     }
