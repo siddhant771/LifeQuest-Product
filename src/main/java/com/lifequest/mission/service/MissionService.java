@@ -1,11 +1,14 @@
 package com.lifequest.mission.service;
 
 import com.lifequest.goal.repository.GoalRepository;
+import com.lifequest.milestone.repository.MilestoneRepository;
 import com.lifequest.mission.dto.CreateMissionRequest;
 import com.lifequest.mission.dto.MissionResponse;
 import com.lifequest.mission.entity.Mission;
 import com.lifequest.mission.entity.MissionStatus;
 import com.lifequest.mission.repository.MissionRepository;
+import com.lifequest.roadmap.repository.RoadmapRepository;
+import com.lifequest.weeklytarget.repository.WeeklyTargetRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,32 +22,48 @@ public class MissionService {
 
     private final MissionRepository missionRepository;
     private final GoalRepository goalRepository;
+    private final WeeklyTargetRepository weeklyTargetRepository;
+    private final MilestoneRepository milestoneRepository;
+    private final RoadmapRepository roadmapRepository;
 
-    public MissionService(MissionRepository missionRepository, GoalRepository goalRepository) {
+    public MissionService(
+            MissionRepository missionRepository,
+            GoalRepository goalRepository,
+            WeeklyTargetRepository weeklyTargetRepository,
+            MilestoneRepository milestoneRepository,
+            RoadmapRepository roadmapRepository
+    ) {
         this.missionRepository = missionRepository;
         this.goalRepository = goalRepository;
+        this.weeklyTargetRepository = weeklyTargetRepository;
+        this.milestoneRepository = milestoneRepository;
+        this.roadmapRepository = roadmapRepository;
     }
 
     @Transactional
     public MissionResponse create(UUID userId, CreateMissionRequest request) {
-        goalRepository.findById(request.goalId())
-                .filter(goal -> goal.getUserId().equals(userId))
-                .orElseThrow(() -> new IllegalArgumentException("Goal not found"));
+        verifyGoalOwnership(userId, request.goalId());
 
         if (request.dueDate() != null && request.dueDate().isBefore(request.scheduledDate())) {
             throw new IllegalArgumentException("Due date cannot be before scheduled date");
         }
 
+        if (request.weeklyTargetId() != null) {
+            var weeklyTarget = weeklyTargetRepository.findById(request.weeklyTargetId())
+                    .orElseThrow(() -> new IllegalArgumentException("Weekly target not found"));
+            var milestone = milestoneRepository.findById(weeklyTarget.getMilestoneId())
+                    .orElseThrow(() -> new IllegalArgumentException("Milestone not found"));
+            var roadmap = roadmapRepository.findById(milestone.getRoadmapId())
+                    .orElseThrow(() -> new IllegalArgumentException("Roadmap not found"));
+            if (!roadmap.getGoalId().equals(request.goalId())) {
+                throw new IllegalArgumentException("Weekly target does not belong to this goal");
+            }
+        }
+
         Mission mission = Mission.create(
-                request.goalId(),
-                request.weeklyTargetId(),
-                request.title(),
-                request.description(),
-                request.missionType(),
-                request.difficulty(),
-                request.estimatedMinutes(),
-                request.scheduledDate(),
-                request.dueDate(),
+                request.goalId(), request.weeklyTargetId(), request.title(),
+                request.description(), request.missionType(), request.difficulty(),
+                request.estimatedMinutes(), request.scheduledDate(), request.dueDate(),
                 request.xpReward()
         );
         return toResponse(missionRepository.save(mission));
