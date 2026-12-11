@@ -19,9 +19,9 @@ interface OfflineDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun cacheMissions(items: List<MissionCacheEntity>)
 
-    @Query("SELECT * FROM mission_cache WHERE goalId = :goalId ORDER BY cachedAt DESC")
-    suspend fun missionsForGoal(goalId: String): List<MissionCacheEntity>
+    @Query("SELECT * FROM mission_cache WHERE goalId = :goalId AND ownerUserId = :ownerUserId ORDER BY cachedAt DESC")
+    suspend fun missionsForGoal(goalId: String, ownerUserId: String): List<MissionCacheEntity>
 
-    @Query("DELETE FROM mission_cache WHERE goalId = :goalId")
-    suspend fun clearMissionCache(goalId: String)
+    @Query("DELETE FROM mission_cache WHERE goalId = :goalId AND ownerUserId = :ownerUserId")
+    suspend fun clearMissionCache(goalId: String, ownerUserId: String)
 }
