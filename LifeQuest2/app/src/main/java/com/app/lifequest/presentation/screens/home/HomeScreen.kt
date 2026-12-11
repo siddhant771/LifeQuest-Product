@@ -30,6 +30,8 @@ import com.app.lifequest.presentation.screens.profiles.ProfileScreen
 import com.app.lifequest.presentation.screens.profiles.ProfileViewModel
 import com.app.lifequest.data.dto.remote.ProgressSummaryResponse
 import com.app.lifequest.data.dto.remote.AchievementResponse
+import com.app.lifequest.data.dto.remote.GoalProgressResponse
+import com.app.lifequest.data.dto.remote.api.GoalApi
 import com.app.lifequest.data.dto.remote.api.ProofApi
 import com.app.lifequest.data.dto.remote.network.RetrofitClient
 
@@ -43,6 +45,7 @@ fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
     var progress by remember { mutableStateOf<ProgressSummaryResponse?>(null) }
     var achievements by remember { mutableStateOf<List<AchievementResponse>>(emptyList()) }
     val proofApi = remember { RetrofitClient.retrofit.create(ProofApi::class.java) }
+    val goalApi = remember { RetrofitClient.retrofit.create(GoalApi::class.java) }
 
     val factory = remember {
         object : ViewModelProvider.Factory {
@@ -173,6 +176,12 @@ fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
                                 }
                             } else {
                                 items(state.goals, key = { it.id }) { goal ->
+                                    val goalProgress by produceState<GoalProgressResponse?>(
+                                        initialValue = null,
+                                        key1 = goal.id
+                                    ) {
+                                        value = runCatching { goalApi.getProgress(goal.id) }.getOrNull()
+                                    }
                                     Card(
                                         modifier = Modifier.fillMaxWidth().clickable {
                                             goalId = goal.id
@@ -193,6 +202,23 @@ fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
                                             Text(goal.title, style = MaterialTheme.typography.titleLarge)
                                             goal.targetOutcome?.takeIf { it.isNotBlank() }?.let {
                                                 Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            goalProgress?.let { stats ->
+                                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                                        Text("MISSION PROGRESS", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                                                        Text("${stats.completionPercentage}%", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                                    }
+                                                    LinearProgressIndicator(
+                                                        progress = { (stats.completionPercentage / 100f).coerceIn(0f, 1f) },
+                                                        modifier = Modifier.fillMaxWidth().height(7.dp).clip(CircleShape)
+                                                    )
+                                                    Text(
+                                                        "${stats.completedMissions} of ${stats.totalMissions} missions verified",
+                                                        style = MaterialTheme.typography.bodySmall,
+                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                                    )
+                                                }
                                             }
                                             Row(verticalAlignment = Alignment.CenterVertically) {
                                                 Text("View your roadmap", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
