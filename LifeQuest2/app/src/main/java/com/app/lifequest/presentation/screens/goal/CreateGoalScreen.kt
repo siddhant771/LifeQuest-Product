@@ -33,6 +33,10 @@ fun CreateGoalScreen(
 
     val uiState by viewModel.uiState.collectAsState()
 
+    LaunchedEffect(uiState) {
+        if (uiState is GoalUiState.Success) onGoalCreated()
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
