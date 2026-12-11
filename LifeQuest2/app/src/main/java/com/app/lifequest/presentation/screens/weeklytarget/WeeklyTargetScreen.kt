@@ -1,6 +1,7 @@
 package com.app.lifequest.presentation.screens.weeklytarget
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -14,7 +15,7 @@ import com.app.lifequest.presentation.screens.roadmap.EmptyPanel
 import com.app.lifequest.presentation.screens.roadmap.ErrorPanel
 
 @Composable
-fun WeeklyTargetScreen(milestoneId: String) {
+fun WeeklyTargetScreen(milestoneId: String, onWeeklyTargetClick: (String) -> Unit = {}) {
     val factory = remember(milestoneId) { WeeklyTargetViewModel.Factory(NetworkModule.weeklyTargetRepository, milestoneId) }
     val vm: WeeklyTargetViewModel = viewModel(key = "weekly-targets-$milestoneId", factory = factory)
     val state by vm.uiState.collectAsState()
@@ -30,7 +31,7 @@ fun WeeklyTargetScreen(milestoneId: String) {
             is WeeklyTargetUiState.Error -> ErrorPanel(current.message, vm::loadWeeklyTargets)
             is WeeklyTargetUiState.Success -> if (current.targets.isEmpty()) EmptyPanel("No weekly targets yet.") else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(current.targets, key = { it.id }) { item ->
-                    Card(Modifier.fillMaxWidth()) {
+                    Card(Modifier.fillMaxWidth().clickable { onWeeklyTargetClick(item.id) }) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("Week ${item.weekNumber}", style = MaterialTheme.typography.labelLarge)
                             Text(item.title, style = MaterialTheme.typography.titleMedium)
