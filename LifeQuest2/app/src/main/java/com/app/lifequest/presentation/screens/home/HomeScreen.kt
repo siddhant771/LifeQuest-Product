@@ -82,7 +82,7 @@ fun HomeScreen(onLogout: () -> Unit) {
                         Text("Start with one meaningful goal. LifeQuest will help you break it into achievable steps.")
                     } else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         items(state.goals, key = { it.id }) { goal ->
-                            Card(Modifier.fillMaxWidth().clickable { goalId = goal.id; page = "roadmaps" }) {
+                            Card(Modifier.fillMaxWidth().clickable { goalId = goal.id; weeklyTargetId = null; page = "roadmaps" }) {
                                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text(goal.title, style = MaterialTheme.typography.titleMedium)
                                     Text(goal.category)
@@ -103,7 +103,7 @@ fun HomeScreen(onLogout: () -> Unit) {
                 if (selected != null) Column(Modifier.fillMaxSize()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = { page = "assessment" }) { Text("Assessment") }
-                        Button(onClick = { page = "missions" }) { Text("Daily missions") }
+                        Button(onClick = { weeklyTargetId = null; page = "missions" }) { Text("Daily missions") }
                     }
                     RoadmapScreen(selected) { id -> roadmapId = id; page = "milestones" }
                 }
@@ -133,7 +133,8 @@ fun HomeScreen(onLogout: () -> Unit) {
                 page = when (page) {
                     "weekly" -> "milestones"
                     "milestones" -> "roadmaps"
-                    "missions", "assessment" -> "roadmaps"
+                    "missions" -> if (weeklyTargetId != null) "weekly" else "roadmaps"
+                    "assessment" -> "roadmaps"
                     else -> "goals"
                 }
             }, modifier = Modifier.padding(12.dp)) { Text("← Back") }
