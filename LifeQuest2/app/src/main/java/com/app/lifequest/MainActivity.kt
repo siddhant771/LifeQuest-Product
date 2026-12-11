@@ -5,11 +5,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.*
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.app.lifequest.data.dto.remote.network.TokenStorage
 import com.app.lifequest.data.local.LifeQuestDatabase
 import com.app.lifequest.data.local.OfflineProofQueue
+import com.app.lifequest.data.dto.remote.network.NetworkModule
 import com.app.lifequest.presentation.screens.auth.AuthScreen
 import com.app.lifequest.presentation.screens.home.HomeScreen
+import com.app.lifequest.presentation.screens.profiles.ProfileScreen
+import com.app.lifequest.presentation.screens.profiles.ProfileViewModel
 import com.app.lifequest.presentation.theme.LifeQuestTheme
 
 class MainActivity : ComponentActivity() {
@@ -24,13 +30,35 @@ class MainActivity : ComponentActivity() {
                 var authenticated by remember {
                     mutableStateOf(!TokenStorage.getAccessToken().isNullOrBlank())
                 }
+                var needsOnboarding by remember { mutableStateOf(false) }
+                val profileFactory = remember {
+                    object : ViewModelProvider.Factory {
+                        @Suppress("UNCHECKED_CAST")
+                        override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                            ProfileViewModel(NetworkModule.profileRepository) as T
+                    }
+                }
+                val profileViewModel: ProfileViewModel = viewModel(factory = profileFactory)
+
                 if (authenticated) {
-                    HomeScreen(onLogout = {
-                        TokenStorage.clear()
-                        authenticated = false
-                    })
+                    if (needsOnboarding) {
+                        ProfileScreen(
+                            viewModel = profileViewModel,
+                            onContinue = { needsOnboarding = false }
+                        )
+                    } else {
+                        HomeScreen(onLogout = {
+                            TokenStorage.clear()
+                            needsOnboarding = false
+                            authenticated = false
+                        })
+                    }
                 } else {
-                    AuthScreen(onAuthenticated = { OfflineProofQueue.schedule(applicationContext); authenticated = true })
+                    AuthScreen(onAuthenticated = { newAccount ->
+                        needsOnboarding = newAccount
+                        authenticated = true
+                        OfflineProofQueue.schedule(applicationContext)
+                    })
                 }
             }
         }
