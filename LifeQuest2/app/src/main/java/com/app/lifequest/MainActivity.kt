@@ -31,6 +31,23 @@ class MainActivity : ComponentActivity() {
                     mutableStateOf(!TokenStorage.getAccessToken().isNullOrBlank())
                 }
                 var needsOnboarding by remember { mutableStateOf(false) }
+                var checkingProfile by remember { mutableStateOf(authenticated) }
+                LaunchedEffect(authenticated) {
+                    if (authenticated) {
+                        checkingProfile = true
+                        try {
+                            needsOnboarding = !NetworkModule.profileRepository.getProfile().onboardingCompleted
+                        } catch (error: retrofit2.HttpException) {
+                            if (error.code() == 400 || error.code() == 404) needsOnboarding = true
+                        } catch (_: Exception) {
+                            // Keep the signed-in home available when profile lookup is temporarily offline.
+                        } finally {
+                            checkingProfile = false
+                        }
+                    } else {
+                        checkingProfile = false
+                    }
+                }
                 val profileFactory = remember {
                     object : ViewModelProvider.Factory {
                         @Suppress("UNCHECKED_CAST")
@@ -41,7 +58,14 @@ class MainActivity : ComponentActivity() {
                 val profileViewModel: ProfileViewModel = viewModel(factory = profileFactory)
 
                 if (authenticated) {
-                    if (needsOnboarding) {
+                    if (checkingProfile) {
+                        androidx.compose.foundation.layout.Box(
+                            modifier = androidx.compose.ui.Modifier.fillMaxSize(),
+                            contentAlignment = androidx.compose.ui.Alignment.Center
+                        ) {
+                            androidx.compose.material3.CircularProgressIndicator()
+                        }
+                    } else if (needsOnboarding) {
                         ProfileScreen(
                             viewModel = profileViewModel,
                             onContinue = { needsOnboarding = false }
