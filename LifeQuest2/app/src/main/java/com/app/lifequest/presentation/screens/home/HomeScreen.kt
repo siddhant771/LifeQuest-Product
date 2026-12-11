@@ -20,6 +20,7 @@ import com.app.lifequest.presentation.screens.roadmap.RoadmapScreen
 import com.app.lifequest.presentation.screens.milestone.MilestoneScreen
 import com.app.lifequest.presentation.screens.weeklytarget.WeeklyTargetScreen
 import com.app.lifequest.presentation.screens.mission.MissionScreen
+import com.app.lifequest.presentation.screens.assessment.AssessmentScreen
 
 @Composable
 fun HomeScreen(onLogout: () -> Unit) {
@@ -82,8 +83,9 @@ fun HomeScreen(onLogout: () -> Unit) {
             "roadmaps" -> {
                 val selected = goalId
                 if (selected != null) Column(Modifier.fillMaxSize()) {
-                    Button(onClick = { page = "missions" }, modifier = Modifier.padding(horizontal = 16.dp)) {
-                        Text("Open daily missions")
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = { page = "assessment" }) { Text("Assessment") }
+                        Button(onClick = { page = "missions" }) { Text("Daily missions") }
                     }
                     RoadmapScreen(selected) { id -> roadmapId = id; page = "milestones" }
                 }
@@ -91,6 +93,10 @@ fun HomeScreen(onLogout: () -> Unit) {
             "missions" -> {
                 val selected = goalId
                 if (selected != null) MissionScreen(selected)
+            }
+            "assessment" -> {
+                val selected = goalId
+                if (selected != null) AssessmentScreen(selected)
             }
             "milestones" -> {
                 val selected = roadmapId
@@ -106,7 +112,7 @@ fun HomeScreen(onLogout: () -> Unit) {
                 page = when (page) {
                     "weekly" -> "milestones"
                     "milestones" -> "roadmaps"
-                    "missions" -> "roadmaps"
+                    "missions", "assessment" -> "roadmaps"
                     else -> "goals"
                 }
             }, modifier = Modifier.padding(12.dp)) { Text("← Back") }
