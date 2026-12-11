@@ -1,5 +1,8 @@
 package com.app.lifequest.presentation.screens.mission
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import android.os.Build
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -22,6 +25,7 @@ import com.app.lifequest.data.dto.remote.api.ProofApi
 import com.app.lifequest.data.dto.remote.network.NetworkModule
 import com.app.lifequest.data.dto.remote.network.RetrofitClient
 import com.app.lifequest.data.local.OfflineProofQueue
+import com.app.lifequest.data.local.MissionReminderScheduler
 import kotlinx.coroutines.launch
 import java.io.IOException
 import java.text.SimpleDateFormat
@@ -36,6 +40,18 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
     val proofApi = remember { RetrofitClient.retrofit.create(ProofApi::class.java) }
     val missionApi = remember { RetrofitClient.retrofit.create(MissionApi::class.java) }
     var missions by remember(goalId) { mutableStateOf<List<MissionResponse>>(emptyList()) }
+    var reminderMission by remember { mutableStateOf<MissionResponse?>(null) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val selected = reminderMission
+        if (granted && selected != null) {
+            MissionReminderScheduler.schedule(context, selected.id, selected.title, selected.scheduledDate)
+        } else if (!granted) {
+            error = "Notification permission is needed to send mission reminders."
+        }
+        reminderMission = null
+    }
     var selectedFilter by remember { mutableStateOf("ALL") }
     var selectedCalendarDate by remember { mutableStateOf(today) }
     var weekOffset by remember { mutableIntStateOf(0) }
@@ -213,6 +229,16 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                                 Text("${item.estimatedMinutes} min", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text(item.scheduledDate, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Text("＋${item.xpReward} XP", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            }
+                            if (item.status == "PENDING" || item.status == "IN_PROGRESS") {
+                                TextButton(onClick = {
+                                    if (Build.VERSION.SDK_INT >= 33) {
+                                        reminderMission = item
+                                        notificationPermissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                                    } else {
+                                        MissionReminderScheduler.schedule(context, item.id, item.title, item.scheduledDate)
+                                    }
+                                }) { Text("Remind me · 9:00 AM") }
                             }
                             TextButton(
                                 enabled = historyLoadingId == null,
