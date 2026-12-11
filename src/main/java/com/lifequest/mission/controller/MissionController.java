@@ -1,6 +1,7 @@
 package com.lifequest.mission.controller;
 
 import com.lifequest.mission.dto.CreateMissionRequest;
+import com.lifequest.mission.dto.CreateMissionSeriesRequest;
 import com.lifequest.mission.dto.MissionResponse;
 import com.lifequest.mission.dto.UpdateMissionRequest;
 import com.lifequest.mission.entity.MissionStatus;
@@ -30,6 +31,12 @@ public class MissionController {
     public MissionResponse create(@AuthenticationPrincipal Jwt jwt,
                                   @Valid @RequestBody CreateMissionRequest request) {
         return missionService.create(userId(jwt), request);
+    }
+
+    @PostMapping("/series")
+    @ResponseStatus(HttpStatus.CREATED)
+    public List<MissionResponse> createSeries(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CreateMissionSeriesRequest request) {
+        return missionService.createSeries(userId(jwt), request);
     }
 
     @PutMapping("/{missionId}")
