@@ -17,18 +17,18 @@ A signed-in user can define a goal, receive a practical roadmap, break it into m
 - [x] Goal create/list foundation with ownership checks.
 - [x] Roadmap, milestone, and weekly-target API/UI foundations.
 - [x] Daily mission persistence, listing, and safe status transitions.
-- [ ] Proof-of-work submission with evidence metadata and review state.
-- [ ] Verified mission completion and idempotent XP ledger.
+- [x] Proof-of-work submission with text/URL evidence and pending review state.
+- [x] Reviewer-approved mission completion and unique XP ledger award.
 - [x] Self-report assessment questionnaire and persisted results (automated baseline scoring and roadmap adaptation remain pending).
-- [ ] Deterministic roadmap generation from goal + assessment.
-- [ ] Progress summary: completed missions, XP, level, streak, and goal health.
+- [x] Deterministic three-phase roadmap generation from goal + latest assessment.
+- [x] Progress summary: verified missions, XP, level, and UTC streak (goal-health scoring remains future work).
 - [x] Android login/register flow and authenticated home navigation.
-- [ ] Goal, roadmap, milestone, weekly target, mission and proof flows connected end-to-end (proof submission/review is still pending).
-- [ ] Room offline cache and WorkManager retry/sync for queued writes.
-- [ ] Unit/API tests and CI green on both branches.
+- [ ] Goal, assessment, generated roadmap, milestone, weekly target, mission and proof flows verified end-to-end on a built Android app.
+- [x] Room mission cache and WorkManager retry/sync for queued proof submissions.
+- [ ] Focused unit/API tests and CI green on both branches (backend CI is green; Android build verification is pending).
 - [ ] Local runbook, API examples, environment setup, and release checklist.
 
-## Non-goals for this MVP
+## Implementation notes\n\n- Proof review is restricted to an internal reviewer credential configured as `LIFEQUEST_REVIEW_KEY`; this key must remain server-side.\n- XP is awarded only after approval and is protected by database uniqueness constraints.\n- Roadmap generation uses deterministic templates; no hosted AI provider is required.\n- Offline proof submissions are persisted locally and retried when connectivity returns.\n\n## Non-goals for this MVP
 
 Live public community feeds, chat, complex social ranking, multiple independently deployed microservices, Kubernetes, and a mandatory hosted AI model. These are deferred until the core personal-growth loop is reliable.
 
