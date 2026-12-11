@@ -9,7 +9,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.app.lifequest.data.dto.remote.CreateMissionRequest
 import com.app.lifequest.data.dto.remote.MissionResponse
+import com.app.lifequest.data.dto.remote.SubmitProofRequest
+import com.app.lifequest.data.dto.remote.api.ProofApi
 import com.app.lifequest.data.dto.remote.network.NetworkModule
+import com.app.lifequest.data.dto.remote.network.RetrofitClient
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -18,6 +21,7 @@ import java.util.Locale
 @Composable
 fun MissionScreen(goalId: String) {
     val scope = rememberCoroutineScope()
+    val proofApi = remember { RetrofitClient.retrofit.create(ProofApi::class.java) }
     var missions by remember(goalId) { mutableStateOf<List<MissionResponse>>(emptyList()) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -25,6 +29,9 @@ fun MissionScreen(goalId: String) {
     var description by remember { mutableStateOf("") }
     var minutes by remember { mutableStateOf("30") }
     var showCreate by remember { mutableStateOf(false) }
+    var proofMission by remember { mutableStateOf<MissionResponse?>(null) }
+    var proofText by remember { mutableStateOf("") }
+    var submittingProof by remember { mutableStateOf(false) }
     val today = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
 
     fun refresh() {
@@ -79,13 +86,63 @@ fun MissionScreen(goalId: String) {
                                 }) { Text("Start mission") }
                             }
                             if (item.status == "IN_PROGRESS") {
-                                Text("When finished, submit evidence for review. Direct completion is disabled.")
+                                Button(onClick = { proofMission = item; proofText = "" }) {
+                                    Text("Submit proof")
+                                }
+                            }
+                            if (item.status == "SUBMITTED") {
+                                Text("Proof submitted • Awaiting review")
+                            }
+                            if (item.status == "COMPLETED") {
+                                Text("Verified • ${item.xpReward} XP earned")
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    if (proofMission != null) {
+        AlertDialog(
+            onDismissRequest = { if (!submittingProof) proofMission = null },
+            title = { Text("Submit proof of work") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Describe what you completed, or paste a link to your work. The submission will be reviewed before XP is awarded.")
+                    OutlinedTextField(
+                        value = proofText,
+                        onValueChange = { proofText = it.take(5000) },
+                        label = { Text("Evidence / reflection / URL") },
+                        modifier = Modifier.fillMaxWidth(),
+                        minLines = 4
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = proofText.trim().length >= 10 && !submittingProof, onClick = {
+                    val selected = proofMission ?: return@TextButton
+                    scope.launch {
+                        submittingProof = true
+                        error = null
+                        try {
+                            val value = proofText.trim()
+                            val isUrl = value.startsWith("https://") || value.startsWith("http://")
+                            proofApi.submit(selected.id, SubmitProofRequest(if (isUrl) "URL" else "TEXT", value))
+                            proofMission = null
+                            refresh()
+                        } catch (e: Exception) {
+                            error = e.message ?: "Proof submission failed"
+                        } finally {
+                            submittingProof = false
+                        }
+                    }
+                }) { Text(if (submittingProof) "Submitting…" else "Submit") }
+            },
+            dismissButton = {
+                TextButton(enabled = !submittingProof, onClick = { proofMission = null }) { Text("Cancel") }
+            }
+        )
     }
 
     if (showCreate) {
