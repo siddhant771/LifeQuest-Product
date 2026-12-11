@@ -18,6 +18,29 @@ import static org.mockito.Mockito.when;
 class UserProfileServiceTest {
 
     @Test
+    void createProfileReturnsExistingProfileOnRetry() {
+        UserProfileRepository profiles = mock(UserProfileRepository.class);
+        UserRepository users = mock(UserRepository.class);
+        UserProfileService service = new UserProfileService(profiles, users);
+
+        UUID userId = UUID.randomUUID();
+        OffsetDateTime now = OffsetDateTime.now();
+        UserProfile profile = new UserProfile();
+        profile.setUserId(userId);
+        profile.setTimezone("Asia/Kolkata");
+        profile.setCreatedAt(now);
+        profile.setUpdatedAt(now);
+
+        when(profiles.existsById(userId)).thenReturn(true);
+        when(profiles.findById(userId)).thenReturn(Optional.of(profile));
+
+        var response = service.createProfile(userId);
+
+        org.junit.jupiter.api.Assertions.assertEquals(userId, response.userId());
+        org.mockito.Mockito.verify(profiles, org.mockito.Mockito.never()).save(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void updatingProfileMarksOnboardingAsCompleted() {
         UserProfileRepository profiles = mock(UserProfileRepository.class);
         UserRepository users = mock(UserRepository.class);
