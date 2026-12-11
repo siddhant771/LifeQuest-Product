@@ -37,6 +37,8 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
     val missionApi = remember { RetrofitClient.retrofit.create(MissionApi::class.java) }
     var missions by remember(goalId) { mutableStateOf<List<MissionResponse>>(emptyList()) }
     var selectedFilter by remember { mutableStateOf("ALL") }
+    var selectedCalendarDate by remember { mutableStateOf(today) }
+    var weekOffset by remember { mutableIntStateOf(0) }
     val activeStatuses = setOf("PENDING", "IN_PROGRESS")
     fun missionBucket(mission: MissionResponse): String {
         if (mission.status !in activeStatuses) return "DONE"
@@ -46,7 +48,15 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
         return when { due.isBefore(current) -> "OVERDUE"; scheduled.isAfter(current) -> "UPCOMING"; else -> "TODAY" }
     }
     val filteredMissions = remember(missions, selectedFilter, today) {
-        if (selectedFilter == "ALL") missions else missions.filter { missionBucket(it) == selectedFilter }.sortedBy { it.scheduledDate }
+        when (selectedFilter) {
+            "ALL" -> missions
+            "DATE" -> missions.filter { it.scheduledDate == selectedCalendarDate }
+            else -> missions.filter { missionBucket(it) == selectedFilter }.sortedBy { it.scheduledDate }
+        }
+    }
+    val calendarDays = remember(today, weekOffset) {
+        val center = java.time.LocalDate.parse(today).plusWeeks(weekOffset.toLong())
+        (-3L..3L).map { center.plusDays(it) }
     }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -105,6 +115,29 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
         }
 
         if (!loading && missions.isNotEmpty()) {
+            Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("WEEKLY PLAN", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = { weekOffset-- }) { Text("‹") }
+                    TextButton(onClick = { weekOffset = 0; selectedCalendarDate = today; selectedFilter = "DATE" }) { Text("Today") }
+                    TextButton(onClick = { weekOffset++ }) { Text("›") }
+                }
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                calendarDays.forEach { day ->
+                    val date = day.toString()
+                    val isSelected = selectedFilter == "DATE" && selectedCalendarDate == date
+                    val dayName = day.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, Locale.getDefault())
+                    Surface(onClick = { selectedCalendarDate = date; selectedFilter = "DATE" }, shape = RoundedCornerShape(14.dp), color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)) {
+                        Column(Modifier.width(43.dp).padding(vertical = 9.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(dayName, style = MaterialTheme.typography.labelSmall)
+                            Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.titleMedium)
+                            val count = missions.count { it.scheduledDate == date && it.status in activeStatuses }
+                            Text(count.toString(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                        }
+                    }
+                }
+            }
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf("ALL" to "All", "TODAY" to "Today", "UPCOMING" to "Upcoming", "OVERDUE" to "Overdue").forEach { (key, label) ->
                     val count = if (key == "ALL") missions.size else missions.count { missionBucket(it) == key }
