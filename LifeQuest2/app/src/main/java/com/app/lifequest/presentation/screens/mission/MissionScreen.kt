@@ -40,18 +40,6 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
     val proofApi = remember { RetrofitClient.retrofit.create(ProofApi::class.java) }
     val missionApi = remember { RetrofitClient.retrofit.create(MissionApi::class.java) }
     var missions by remember(goalId) { mutableStateOf<List<MissionResponse>>(emptyList()) }
-    var reminderMission by remember { mutableStateOf<MissionResponse?>(null) }
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        val selected = reminderMission
-        if (granted && selected != null) {
-            MissionReminderScheduler.schedule(context, selected.id, selected.title, selected.scheduledDate)
-        } else if (!granted) {
-            error = "Notification permission is needed to send mission reminders."
-        }
-        reminderMission = null
-    }
     var selectedFilter by remember { mutableStateOf("ALL") }
     var selectedCalendarDate by remember { mutableStateOf(today) }
     var weekOffset by remember { mutableIntStateOf(0) }
@@ -76,6 +64,18 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
     }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var reminderMission by remember { mutableStateOf<MissionResponse?>(null) }
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val selected = reminderMission
+        if (granted && selected != null) {
+            MissionReminderScheduler.schedule(context, selected.id, selected.title, selected.scheduledDate)
+        } else if (!granted) {
+            error = "Notification permission is needed to send mission reminders."
+        }
+        reminderMission = null
+    }
     var title by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var minutes by remember { mutableStateOf("30") }
