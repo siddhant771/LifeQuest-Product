@@ -450,6 +450,7 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                                         xpReward = selected.xpReward
                                     )
                                 )
+                                MissionReminderScheduler.cancel(context, selected.id)
                                 editingMission = null
                                 refresh()
                             } catch (e: Exception) {
