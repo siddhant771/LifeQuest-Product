@@ -33,6 +33,17 @@ class GoalViewModel(
         }
     }
 
+    fun updateGoalStatus(goalId: String, status: String) {
+        viewModelScope.launch {
+            try {
+                repository.updateGoalStatus(goalId, status)
+                loadGoals()
+            } catch (e: Exception) {
+                _uiState.value = GoalUiState.Error(e.message ?: "Unable to update goal")
+            }
+        }
+    }
+
     fun createGoal(request: CreateGoalRequest) {
         viewModelScope.launch {
             _uiState.value = GoalUiState.Loading
