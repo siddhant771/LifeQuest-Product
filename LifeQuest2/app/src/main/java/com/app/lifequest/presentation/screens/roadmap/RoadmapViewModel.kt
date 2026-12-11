@@ -11,8 +11,13 @@ class RoadmapViewModel(private val repository: RoadmapRepository, private val go
     init { loadRoadmaps() }
     fun loadRoadmaps() { viewModelScope.launch {
         _uiState.value = RoadmapUiState.Loading
-        try { _uiState.value = RoadmapUiState.Success(repository.getRoadmaps(goalId).sortedBy { it.version }) }
+        try { _uiState.value = RoadmapUiState.Success(repository.getRoadmaps(goalId).sortedByDescending { it.version }) }
         catch (e: Exception) { _uiState.value = RoadmapUiState.Error(e.message ?: "Unable to load roadmaps") }
+    } }
+    fun generateRoadmap() { viewModelScope.launch {
+        _uiState.value = RoadmapUiState.Loading
+        try { _uiState.value = RoadmapUiState.Success(repository.generateRoadmap(goalId).sortedByDescending { it.version }) }
+        catch (e: Exception) { _uiState.value = RoadmapUiState.Error(e.message ?: "Complete an assessment first, then retry") }
     } }
     fun createRoadmap(title: String, description: String, start: String, target: String?) { viewModelScope.launch {
         try {
