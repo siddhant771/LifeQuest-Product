@@ -1,6 +1,7 @@
 package com.app.lifequest.data.dto.remote.api
 
 import com.app.lifequest.data.dto.remote.CreateMissionRequest
+import com.app.lifequest.data.dto.remote.CreateMissionSeriesRequest
 import com.app.lifequest.data.dto.remote.MissionResponse
 import com.app.lifequest.data.dto.remote.UpdateMissionRequest
 import retrofit2.http.Body
