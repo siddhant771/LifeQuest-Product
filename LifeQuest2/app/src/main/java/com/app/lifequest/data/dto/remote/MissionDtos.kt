@@ -3,6 +3,7 @@ package com.app.lifequest.data.dto.remote
 data class CreateMissionRequest(
     val goalId: String,
     val weeklyTargetId: String?,
+    val recurrenceSeriesId: String? = null,
     val title: String,
     val description: String?,
     val missionType: String,
