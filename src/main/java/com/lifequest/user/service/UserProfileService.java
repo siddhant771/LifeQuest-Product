@@ -32,7 +32,11 @@ public class UserProfileService {
     public ProfileResponse createProfile(UUID userId) {
 
         if (profileRepository.existsById(userId)) {
-            throw new IllegalArgumentException("Profile already exists");
+            // Make onboarding retries safe if profile creation succeeded but the
+            // following profile update was interrupted.
+            UserProfile existing = profileRepository.findById(userId)
+                    .orElseThrow(() -> new IllegalArgumentException("Profile not found"));
+            return toResponse(existing);
         }
 
         User user = userRepository.findById(userId)
