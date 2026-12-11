@@ -87,6 +87,26 @@ public class GoalService {
                 .orElseThrow(() ->
                         new IllegalArgumentException("Goal not found"));
 
+        GoalStatus current = goal.getStatus();
+        if (current == status) {
+            return toResponse(goal);
+        }
+
+        boolean allowed = switch (current) {
+            case ACTIVE -> status == GoalStatus.PAUSED
+                    || status == GoalStatus.COMPLETED
+                    || status == GoalStatus.ARCHIVED;
+            case PAUSED -> status == GoalStatus.ACTIVE
+                    || status == GoalStatus.ARCHIVED;
+            case COMPLETED -> status == GoalStatus.ARCHIVED;
+            case ARCHIVED -> false;
+        };
+        if (!allowed) {
+            throw new IllegalArgumentException(
+                    "Cannot change goal status from " + current + " to " + status
+            );
+        }
+
         goal.setStatus(status);
         goal.setUpdatedAt(OffsetDateTime.now());
 
