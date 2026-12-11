@@ -22,7 +22,7 @@ import java.util.Locale
 import java.io.IOException
 
 @Composable
-fun MissionScreen(goalId: String) {
+fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val proofApi = remember { RetrofitClient.retrofit.create(ProofApi::class.java) }
@@ -177,7 +177,7 @@ fun MissionScreen(goalId: String) {
                             NetworkModule.missionRepository.createMission(
                                 CreateMissionRequest(
                                     goalId = goalId,
-                                    weeklyTargetId = null,
+                                    weeklyTargetId = weeklyTargetId,
                                     title = title.trim(),
                                     description = description.trim().ifBlank { null },
                                     missionType = "DAILY",
