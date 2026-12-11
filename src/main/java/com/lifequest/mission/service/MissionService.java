@@ -1,0 +1,101 @@
+package com.lifequest.mission.service;
+
+import com.lifequest.goal.repository.GoalRepository;
+import com.lifequest.mission.dto.CreateMissionRequest;
+import com.lifequest.mission.dto.MissionResponse;
+import com.lifequest.mission.entity.Mission;
+import com.lifequest.mission.entity.MissionStatus;
+import com.lifequest.mission.repository.MissionRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.UUID;
+
+@Service
+public class MissionService {
+
+    private final MissionRepository missionRepository;
+    private final GoalRepository goalRepository;
+
+    public MissionService(MissionRepository missionRepository, GoalRepository goalRepository) {
+        this.missionRepository = missionRepository;
+        this.goalRepository = goalRepository;
+    }
+
+    @Transactional
+    public MissionResponse create(UUID userId, CreateMissionRequest request) {
+        goalRepository.findById(request.goalId())
+                .filter(goal -> goal.getUserId().equals(userId))
+                .orElseThrow(() -> new IllegalArgumentException("Goal not found"));
+
+        if (request.dueDate() != null && request.dueDate().isBefore(request.scheduledDate())) {
+            throw new IllegalArgumentException("Due date cannot be before scheduled date");
+        }
+
+        Mission mission = Mission.create(
+                request.goalId(),
+                request.weeklyTargetId(),
+                request.title(),
+                request.description(),
+                request.missionType(),
+                request.difficulty(),
+                request.estimatedMinutes(),
+                request.scheduledDate(),
+                request.dueDate(),
+                request.xpReward()
+        );
+        return toResponse(missionRepository.save(mission));
+    }
+
+    @Transactional(readOnly = true)
+    public List<MissionResponse> getByGoal(UUID userId, UUID goalId) {
+        verifyGoalOwnership(userId, goalId);
+        return missionRepository.findByGoalIdOrderByScheduledDateAscCreatedAtAsc(goalId)
+                .stream().map(this::toResponse).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<MissionResponse> getByDate(UUID userId, UUID goalId, LocalDate date) {
+        verifyGoalOwnership(userId, goalId);
+        return missionRepository.findByGoalIdAndScheduledDateOrderByCreatedAtAsc(goalId, date)
+                .stream().map(this::toResponse).toList();
+    }
+
+    @Transactional
+    public MissionResponse updateStatus(UUID userId, UUID missionId, MissionStatus requestedStatus) {
+        Mission mission = missionRepository.findById(missionId)
+                .orElseThrow(() -> new IllegalArgumentException("Mission not found"));
+        verifyGoalOwnership(userId, mission.getGoalId());
+
+        if (requestedStatus == MissionStatus.COMPLETED || requestedStatus == MissionStatus.SUBMITTED) {
+            throw new IllegalArgumentException("Mission completion must be verified through proof submission");
+        }
+        if (mission.getStatus() == MissionStatus.COMPLETED) {
+            throw new IllegalArgumentException("Completed missions cannot be changed");
+        }
+
+        mission.setStatus(requestedStatus);
+        mission.setCompletedAt(null);
+        mission.setUpdatedAt(OffsetDateTime.now());
+        return toResponse(missionRepository.save(mission));
+    }
+
+    private void verifyGoalOwnership(UUID userId, UUID goalId) {
+        goalRepository.findById(goalId)
+                .filter(goal -> goal.getUserId().equals(userId))
+                .orElseThrow(() -> new IllegalArgumentException("Goal not found"));
+    }
+
+    private MissionResponse toResponse(Mission mission) {
+        return new MissionResponse(
+                mission.getId(), mission.getGoalId(), mission.getWeeklyTargetId(),
+                mission.getTitle(), mission.getDescription(), mission.getMissionType(),
+                mission.getDifficulty(), mission.getEstimatedMinutes(), mission.getScheduledDate(),
+                mission.getDueDate(), mission.getStatus(), mission.getXpReward(),
+                mission.getCreatedAt(), mission.getUpdatedAt(), mission.getCompletedAt()
+        );
+    }
+}
