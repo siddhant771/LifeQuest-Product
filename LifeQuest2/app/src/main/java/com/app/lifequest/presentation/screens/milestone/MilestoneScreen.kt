@@ -2,6 +2,7 @@ package com.app.lifequest.presentation.screens.milestone
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
@@ -20,7 +21,12 @@ fun MilestoneScreen(roadmapId: String, onMilestoneClick: (String) -> Unit = {}) 
     val vm: MilestoneViewModel = viewModel(key = "milestones-$roadmapId", factory = factory)
     val state by vm.uiState.collectAsState()
     var showCreate by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
+    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
+        Column(Modifier.padding(top = 12.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("YOUR ROADMAP", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+            Text("Milestones", style = MaterialTheme.typography.headlineLarge)
+            Text("Break the roadmap into meaningful phases you can complete.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Milestones", style = MaterialTheme.typography.headlineMedium)
             Button(onClick = { showCreate = true }) { Text("Create") }
@@ -31,9 +37,9 @@ fun MilestoneScreen(roadmapId: String, onMilestoneClick: (String) -> Unit = {}) 
             is MilestoneUiState.Error -> ErrorPanel(current.message, vm::loadMilestones)
             is MilestoneUiState.Success -> if (current.milestones.isEmpty()) EmptyPanel("No milestones yet.") else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(current.milestones, key = { it.id }) { item ->
-                    Card(Modifier.fillMaxWidth().clickable { onMilestoneClick(item.id) }) {
+                    Card(Modifier.fillMaxWidth().clickable { onMilestoneClick(item.id) }, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text("Milestone ${item.sequenceNumber}", style = MaterialTheme.typography.labelLarge)
+                            Text("PHASE ${item.sequenceNumber}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                             Text(item.title, style = MaterialTheme.typography.titleMedium)
                             Text(item.status)
                             Text("${item.startDate} — ${item.targetDate ?: "No target date"}", style = MaterialTheme.typography.bodySmall)
