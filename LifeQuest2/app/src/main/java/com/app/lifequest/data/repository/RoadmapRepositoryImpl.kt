@@ -6,4 +6,5 @@ import com.app.lifequest.domain.repository.RoadmapRepository
 class RoadmapRepositoryImpl(private val api: RoadmapApi) : RoadmapRepository {
     override suspend fun getRoadmaps(goalId: String) = api.getRoadmaps(goalId)
     override suspend fun createRoadmap(request: CreateRoadmapRequest) = api.createRoadmap(request)
+    override suspend fun generateRoadmap(goalId: String) = api.generateRoadmap(goalId)
 }
