@@ -18,14 +18,21 @@ class ProofSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
         val api = RetrofitClient.retrofit.create(ProofApi::class.java)
         try {
             dao.pendingProofs().forEach { proof ->
-                api.submit(proof.missionId, SubmitProofRequest(proof.evidenceType, proof.evidenceContent))
-                dao.deleteProof(proof.id)
+                try {
+                    api.submit(proof.missionId, SubmitProofRequest(proof.evidenceType, proof.evidenceContent))
+                    dao.deleteProof(proof.id)
+                } catch (http: HttpException) {
+                    if (http.code() >= 500 || http.code() == 429) return@withContext Result.retry()
+                    // A previous attempt may have reached the server but timed out before local deletion.
+                    val alreadyReceived = runCatching { api.list(proof.missionId) }.getOrNull()
+                        ?.any { it.evidenceType == proof.evidenceType &&
+                            it.evidenceContent == proof.evidenceContent && it.status != "REJECTED" } == true
+                    if (alreadyReceived) dao.deleteProof(proof.id) else return@withContext Result.failure()
+                }
             }
             Result.success()
-        } catch (e: IOException) {
+        } catch (_: IOException) {
             Result.retry()
-        } catch (e: HttpException) {
-            if (e.code() >= 500 || e.code() == 429) Result.retry() else Result.failure()
         } catch (_: Exception) {
             Result.retry()
         }
