@@ -206,7 +206,6 @@ fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
             } else {
                 CreateGoalScreen(viewModel = goalsVm, onGoalCreated = {
                     page = "goals"
-                    goalsVm.loadGoals()
                 })
             }
         } else {
