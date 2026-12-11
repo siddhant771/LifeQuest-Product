@@ -143,6 +143,7 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                                         expandedHistoryId = null
                                     } else {
                                         expandedHistoryId = item.id
+                                        historyError = null
                                         if (!proofHistory.containsKey(item.id)) {
                                             scope.launch {
                                                 historyLoadingId = item.id
