@@ -1,6 +1,7 @@
 package com.lifequest.proof.service;
 
 import com.lifequest.goal.repository.GoalRepository;
+import com.lifequest.achievement.service.AchievementService;
 import com.lifequest.mission.entity.Mission;
 import com.lifequest.mission.entity.MissionStatus;
 import com.lifequest.mission.repository.MissionRepository;
@@ -29,15 +30,18 @@ public class ProofService {
     private final MissionRepository missionRepository;
     private final GoalRepository goalRepository;
     private final String reviewKey;
+    private final AchievementService achievementService;
 
     public ProofService(ProofSubmissionRepository proofRepository, XpLedgerRepository xpRepository,
                         MissionRepository missionRepository, GoalRepository goalRepository,
-                        @Value("${lifequest.review.key:}") String reviewKey) {
+                        @Value("${lifequest.review.key:}") String reviewKey,
+                        AchievementService achievementService) {
         this.proofRepository = proofRepository;
         this.xpRepository = xpRepository;
         this.missionRepository = missionRepository;
         this.goalRepository = goalRepository;
         this.reviewKey = reviewKey;
+        this.achievementService = achievementService;
     }
 
     @Transactional
@@ -91,8 +95,9 @@ public class ProofService {
         if (approved) {
             mission.setStatus(MissionStatus.COMPLETED);
             mission.setCompletedAt(OffsetDateTime.now());
-            xpRepository.save(XpLedgerEntry.award(proof.getUserId(), mission.getId(), proof.getId(),
+            xpRepository.saveAndFlush(XpLedgerEntry.award(proof.getUserId(), mission.getId(), proof.getId(),
                     mission.getXpReward(), "Verified mission: " + mission.getTitle()));
+            achievementService.evaluate(proof.getUserId());
         } else {
             mission.setStatus(MissionStatus.IN_PROGRESS);
             mission.setCompletedAt(null);
