@@ -30,6 +30,7 @@ import java.util.Locale
 fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val today = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
     val proofApi = remember { RetrofitClient.retrofit.create(ProofApi::class.java) }
     val missionApi = remember { RetrofitClient.retrofit.create(MissionApi::class.java) }
     var missions by remember(goalId) { mutableStateOf<List<MissionResponse>>(emptyList()) }
@@ -50,7 +51,7 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
     var historyLoadingId by remember { mutableStateOf<String?>(null) }
     var historyError by remember { mutableStateOf<String?>(null) }
     var expandedHistoryId by remember { mutableStateOf<String?>(null) }
-    val today = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
+
 
     fun refresh() {
         scope.launch {
@@ -332,6 +333,7 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                     OutlinedTextField(title, { title = it.take(150) }, label = { Text("Mission title") }, singleLine = true, shape = RoundedCornerShape(12.dp))
                     OutlinedTextField(description, { description = it.take(2000) }, label = { Text("What will you do?") }, shape = RoundedCornerShape(12.dp))
                     OutlinedTextField(minutes, { minutes = it.filter(Char::isDigit).take(4) }, label = { Text("Estimated minutes") }, singleLine = true, shape = RoundedCornerShape(12.dp))
+                    OutlinedTextField(scheduledDate, { scheduledDate = it.take(10) }, label = { Text("Scheduled date (YYYY-MM-DD)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
                     OutlinedTextField(scheduledDate, { scheduledDate = it.take(10) }, label = { Text("Scheduled date (YYYY-MM-DD)") }, singleLine = true, shape = RoundedCornerShape(12.dp))
                 }
             },
