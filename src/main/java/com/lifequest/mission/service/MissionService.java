@@ -92,8 +92,18 @@ public class MissionService {
         if (requestedStatus == MissionStatus.COMPLETED || requestedStatus == MissionStatus.SUBMITTED) {
             throw new IllegalArgumentException("Mission completion must be verified through proof submission");
         }
-        if (mission.getStatus() == MissionStatus.COMPLETED) {
-            throw new IllegalArgumentException("Completed missions cannot be changed");
+        if (mission.getStatus() == MissionStatus.COMPLETED || mission.getStatus() == MissionStatus.SUBMITTED) {
+            throw new IllegalArgumentException("Completed or submitted missions cannot be changed before review");
+        }
+        if (mission.getStatus() == MissionStatus.SKIPPED) {
+            throw new IllegalArgumentException("Skipped missions cannot be restarted");
+        }
+        if (mission.getStatus() == MissionStatus.PENDING
+                && requestedStatus != MissionStatus.IN_PROGRESS && requestedStatus != MissionStatus.SKIPPED) {
+            throw new IllegalArgumentException("A pending mission can only be started or skipped");
+        }
+        if (mission.getStatus() == MissionStatus.IN_PROGRESS && requestedStatus != MissionStatus.SKIPPED) {
+            throw new IllegalArgumentException("An in-progress mission can only be skipped; completion requires proof review");
         }
 
         mission.setStatus(requestedStatus);
