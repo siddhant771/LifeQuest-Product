@@ -72,6 +72,9 @@ public class MissionService {
             }
             date = date.plusDays("WEEKLY".equals(request.repeatPattern()) ? 7 : 1);
         }
+        if (request.dueDate() != null) {
+            validateDates(created.get(created.size() - 1).getScheduledDate(), request.dueDate());
+        }
         return missionRepository.saveAll(created).stream().map(this::toResponse).toList();
     }
 
