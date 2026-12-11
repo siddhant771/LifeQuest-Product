@@ -39,6 +39,16 @@ public class MissionController {
         return missionService.createSeries(userId(jwt), request);
     }
 
+    @GetMapping("/series/{seriesId}")
+    public List<MissionResponse> getSeries(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID seriesId) {
+        return missionService.getSeries(userId(jwt), seriesId);
+    }
+
+    @DeleteMapping("/series/{seriesId}/future")
+    public int cancelFutureSeriesOccurrences(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID seriesId) {
+        return missionService.cancelFutureSeriesOccurrences(userId(jwt), seriesId);
+    }
+
     @PutMapping("/{missionId}")
     public MissionResponse update(@AuthenticationPrincipal Jwt jwt,
                                   @PathVariable UUID missionId,
