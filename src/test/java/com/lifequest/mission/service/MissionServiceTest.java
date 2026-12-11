@@ -21,6 +21,7 @@ import java.util.UUID;
 import java.util.List;
 import org.mockito.ArgumentCaptor;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doAnswer;
 
@@ -105,6 +106,7 @@ class MissionServiceTest {
 
         assertEquals(4, result.size());
         assertEquals(1, result.stream().map(item -> item.recurrenceSeriesId()).distinct().count());
+        result.forEach(item -> assertNotNull(item.recurrenceSeriesId()));
         assertEquals(List.of(
                 LocalDate.parse("2026-12-14"),
                 LocalDate.parse("2026-12-15"),
