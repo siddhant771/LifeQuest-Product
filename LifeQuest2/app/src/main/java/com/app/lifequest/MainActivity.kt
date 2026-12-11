@@ -54,8 +54,8 @@ class MainActivity : ComponentActivity() {
                         })
                     }
                 } else {
-                    AuthScreen(onAuthenticated = { newAccount ->
-                        needsOnboarding = newAccount
+                    AuthScreen(onAuthenticated = { onboardingNeeded ->
+                        needsOnboarding = onboardingNeeded
                         authenticated = true
                         OfflineProofQueue.schedule(applicationContext)
                     })
