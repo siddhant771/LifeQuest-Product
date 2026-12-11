@@ -1,5 +1,6 @@
 package com.app.lifequest.data.dto.remote.network
 
+import com.app.lifequest.BuildConfig
 import com.app.lifequest.data.dto.remote.api.*
 import okhttp3.OkHttpClient
 import okhttp3.logging.HttpLoggingInterceptor
@@ -7,7 +8,7 @@ import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 
 object RetrofitClient {
-    private const val BASE_URL = "http://192.168.1.2:8080/"
+    private val BASE_URL = BuildConfig.LIFEQUEST_BASE_URL.let { if (it.endsWith("/")) it else "$it/" }
 
     private val loggingInterceptor = HttpLoggingInterceptor().apply {
         // Never log request bodies: login/register bodies contain passwords.
