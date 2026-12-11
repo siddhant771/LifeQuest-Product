@@ -1,13 +1,18 @@
 package com.app.lifequest.presentation.screens.home
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -34,9 +39,11 @@ fun HomeScreen(onLogout: () -> Unit) {
     var weeklyTargetId by remember { mutableStateOf<String?>(null) }
     var progress by remember { mutableStateOf<ProgressSummaryResponse?>(null) }
     val proofApi = remember { RetrofitClient.retrofit.create(ProofApi::class.java) }
+
     LaunchedEffect(Unit) {
-        try { progress = proofApi.progress() } catch (_: Exception) { /* progress is optional while offline */ }
+        try { progress = proofApi.progress() } catch (_: Exception) { }
     }
+
     val factory = remember {
         object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -48,96 +55,211 @@ fun HomeScreen(onLogout: () -> Unit) {
     val goalsState by goalsVm.uiState.collectAsState()
     LaunchedEffect(Unit) { goalsVm.loadGoals() }
 
-    Column(Modifier.fillMaxSize()) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("LifeQuest", style = MaterialTheme.typography.headlineSmall)
+            Box(
+                modifier = Modifier.size(42.dp).clip(RoundedCornerShape(14.dp))
+                    .background(MaterialTheme.colorScheme.primary),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("LQ", color = MaterialTheme.colorScheme.onPrimary, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("LifeQuest", style = MaterialTheme.typography.titleLarge)
+                Text("Your growth, one step at a time", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             TextButton(onClick = onLogout) { Text("Log out") }
         }
-        progress?.let { stats ->
-            Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("Level ${stats.level} • ${stats.totalXp} XP", style = MaterialTheme.typography.titleMedium)
-                    LinearProgressIndicator(progress = { stats.xpIntoLevel / 100f }, modifier = Modifier.fillMaxWidth())
-                    Text("${stats.xpToNextLevel} XP to next level • ${stats.verifiedMissions} verified missions • ${stats.currentStreakDays}-day streak")
-                }
-            }
-        }
-        when (page) {
-            "goals" -> Column(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Your goals", style = MaterialTheme.typography.titleLarge)
-                    Button(onClick = { page = "create-goal" }) { Text("Add goal") }
-                }
-                when (val state = goalsState) {
-                    GoalUiState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                    is GoalUiState.Error -> Column(Modifier.padding(20.dp)) {
-                        Text(state.message, color = MaterialTheme.colorScheme.error)
-                        OutlinedButton(onClick = goalsVm::loadGoals) { Text("Retry") }
+
+        if (page == "goals" || page == "create-goal") {
+            if (page == "goals") {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("YOUR PERSONAL GROWTH SPACE", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            Text("Make today count.", style = MaterialTheme.typography.headlineLarge)
+                            Text("Choose what matters. We'll help you turn it into consistent progress.", style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
-                    is GoalUiState.Success -> if (state.goals.isEmpty()) {
-                        Text("Start with one meaningful goal. LifeQuest will help you break it into achievable steps.")
-                    } else LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        items(state.goals, key = { it.id }) { goal ->
-                            Card(Modifier.fillMaxWidth().clickable { goalId = goal.id; weeklyTargetId = null; page = "roadmaps" }) {
-                                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    Text(goal.title, style = MaterialTheme.typography.titleMedium)
-                                    Text(goal.category)
-                                    Text(goal.status, style = MaterialTheme.typography.bodySmall)
-                                    goal.targetOutcome?.let { Text(it) }
+                    progress?.let { stats ->
+                        item {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(24.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary)
+                            ) {
+                                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Column(Modifier.weight(1f)) {
+                                            Text("YOUR MOMENTUM", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.78f))
+                                            Text("Level \${stats.level}", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimary)
+                                        }
+                                        Text("\${stats.totalXp} XP", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimary)
+                                    }
+                                    val xpProgress = (stats.xpIntoLevel / 100f).coerceIn(0f, 1f)
+                                    LinearProgressIndicator(
+                                        progress = { xpProgress },
+                                        modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
+                                        color = MaterialTheme.colorScheme.secondary,
+                                        trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f)
+                                    )
+                                    Text("\${stats.xpToNextLevel} XP to your next level", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                        item {
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                StatTile("VERIFIED", stats.verifiedMissions.toString(), "missions", Modifier.weight(1f))
+                                StatTile("STREAK", stats.currentStreakDays.toString(), "days", Modifier.weight(1f))
+                            }
+                        }
+                    }
+                    item {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("Your goals", style = MaterialTheme.typography.headlineMedium)
+                                Text("Every big change starts with one goal.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Button(onClick = { page = "create-goal" }, shape = RoundedCornerShape(14.dp)) { Text("+ Add goal") }
+                        }
+                    }
+                    when (val state = goalsState) {
+                        GoalUiState.Loading -> item {
+                            Box(Modifier.fillMaxWidth().padding(28.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                        }
+                        is GoalUiState.Error -> item {
+                            Card(shape = RoundedCornerShape(18.dp)) {
+                                Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("We couldn't load your goals", style = MaterialTheme.typography.titleMedium)
+                                    Text(state.message, color = MaterialTheme.colorScheme.error)
+                                    OutlinedButton(onClick = goalsVm::loadGoals) { Text("Try again") }
+                                }
+                            }
+                        }
+                        is GoalUiState.Success -> {
+                            if (state.goals.isEmpty()) {
+                                item {
+                                    Card(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        shape = RoundedCornerShape(22.dp),
+                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.fillMaxWidth().padding(22.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            Text("✦", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary)
+                                            Text("Your next chapter starts here", style = MaterialTheme.typography.titleLarge)
+                                            Text("Add a goal for your career, learning, fitness or personal growth. LifeQuest will help you create a practical plan.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            Button(onClick = { page = "create-goal" }, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp)) { Text("Create your first goal") }
+                                        }
+                                    }
+                                }
+                            } else {
+                                items(state.goals, key = { it.id }) { goal ->
+                                    Card(
+                                        modifier = Modifier.fillMaxWidth().clickable {
+                                            goalId = goal.id
+                                            weeklyTargetId = null
+                                            page = "roadmaps"
+                                        },
+                                        shape = RoundedCornerShape(20.dp),
+                                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+                                    ) {
+                                        Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Text(goal.category.replace('_', ' '), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                                                Surface(color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f), shape = RoundedCornerShape(50)) {
+                                                    Text(goal.status.replace('_', ' '), modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.secondary)
+                                                }
+                                            }
+                                            Text(goal.title, style = MaterialTheme.typography.titleLarge)
+                                            goal.targetOutcome?.takeIf { it.isNotBlank() }?.let {
+                                                Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Text("View your roadmap", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                                                Spacer(Modifier.width(6.dp))
+                                                Text("→", color = MaterialTheme.colorScheme.primary)
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
+            } else {
+                CreateGoalScreen(viewModel = goalsVm, onGoalCreated = {
+                    page = "goals"
+                    goalsVm.loadGoals()
+                })
             }
-            "create-goal" -> CreateGoalScreen(
-                viewModel = goalsVm,
-                onGoalCreated = { page = "goals"; goalsVm.loadGoals() }
-            )
-            "roadmaps" -> {
-                val selected = goalId
-                if (selected != null) Column(Modifier.fillMaxSize()) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { page = "assessment" }) { Text("Assessment") }
-                        Button(onClick = { weeklyTargetId = null; page = "missions" }) { Text("Daily missions") }
+        } else {
+            Column(Modifier.weight(1f)) {
+                when (page) {
+                    "roadmaps" -> {
+                        val selected = goalId
+                        if (selected != null) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(onClick = { page = "assessment" }) { Text("Assessment") }
+                                Button(onClick = { weeklyTargetId = null; page = "missions" }) { Text("Daily missions") }
+                            }
+                            RoadmapScreen(selected) { id -> roadmapId = id; page = "milestones" }
+                        }
                     }
-                    RoadmapScreen(selected) { id -> roadmapId = id; page = "milestones" }
+                    "missions" -> goalId?.let { MissionScreen(it, weeklyTargetId) }
+                    "assessment" -> goalId?.let { AssessmentScreen(it) }
+                    "milestones" -> roadmapId?.let { id -> MilestoneScreen(id) { milestoneId = it; page = "weekly" } }
+                    "weekly" -> milestoneId?.let { id -> WeeklyTargetScreen(id) { targetId ->
+                        weeklyTargetId = targetId
+                        page = "missions"
+                    } }
                 }
             }
-            "missions" -> {
-                val selected = goalId
-                if (selected != null) MissionScreen(selected, weeklyTargetId)
-            }
-            "assessment" -> {
-                val selected = goalId
-                if (selected != null) AssessmentScreen(selected)
-            }
-            "milestones" -> {
-                val selected = roadmapId
-                if (selected != null) MilestoneScreen(selected) { id -> milestoneId = id; page = "weekly" }
-            }
-            "weekly" -> {
-                val selected = milestoneId
-                if (selected != null) WeeklyTargetScreen(selected) { targetId ->
-                    weeklyTargetId = targetId
-                    page = "missions"
+            Surface(shadowElevation = 4.dp, color = MaterialTheme.colorScheme.surface) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TextButton(onClick = {
+                        page = when (page) {
+                            "weekly" -> "milestones"
+                            "milestones" -> "roadmaps"
+                            "missions" -> if (weeklyTargetId != null) "weekly" else "roadmaps"
+                            "assessment" -> "roadmaps"
+                            else -> "goals"
+                        }
+                    }) { Text("← Back") }
+                    TextButton(onClick = { page = "goals" }) { Text("All goals") }
                 }
             }
         }
-        if (page != "goals" && page != "create-goal") {
-            TextButton(onClick = {
-                page = when (page) {
-                    "weekly" -> "milestones"
-                    "milestones" -> "roadmaps"
-                    "missions" -> if (weeklyTargetId != null) "weekly" else "roadmaps"
-                    "assessment" -> "roadmaps"
-                    else -> "goals"
-                }
-            }, modifier = Modifier.padding(12.dp)) { Text("← Back") }
+    }
+}
+
+@Composable
+private fun StatTile(label: String, value: String, detail: String, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
