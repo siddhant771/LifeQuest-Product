@@ -37,6 +37,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import com.app.lifequest.data.dto.remote.network.NetworkModule
+import retrofit2.HttpException
 import kotlinx.coroutines.launch
 
 @Composable
@@ -114,7 +115,17 @@ fun AuthScreen(onAuthenticated: (isNewAccount: Boolean) -> Unit) {
                                             val newAccount = isRegister
                                             if (newAccount) NetworkModule.authRepository.register(displayName.trim(), cleanEmail, password)
                                             NetworkModule.authRepository.login(cleanEmail, password)
-                                            onAuthenticated(newAccount)
+                                            val onboardingNeeded = if (newAccount) {
+                                                true
+                                            } else {
+                                                try {
+                                                    !NetworkModule.profileRepository.getProfile().onboardingCompleted
+                                                } catch (profileError: HttpException) {
+                                                    if (profileError.code() == 400 || profileError.code() == 404) true
+                                                    else throw profileError
+                                                }
+                                            }
+                                            onAuthenticated(onboardingNeeded)
                                         } catch (exception: Exception) {
                                             error = exception.message?.take(180) ?: "Unable to connect. Please try again."
                                         } finally {
