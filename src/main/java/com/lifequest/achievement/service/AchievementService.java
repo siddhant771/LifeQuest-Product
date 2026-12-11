@@ -8,7 +8,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 @Service
 public class AchievementService {
@@ -25,19 +24,20 @@ public class AchievementService {
         int xp = jdbc.queryForObject(
                 "SELECT COALESCE(SUM(points), 0) FROM xp_ledger WHERE user_id = ?", Integer.class, userId);
 
-        jdbc.query("SELECT achievement_key, metric, threshold FROM achievement_definitions",
-                rs -> {
-                    String metric = rs.getString("metric");
-                    int threshold = rs.getInt("threshold");
-                    int current = "XP".equals(metric) ? xp : missions;
-                    if (current >= threshold) {
-                        jdbc.update("""
-                                INSERT INTO user_achievements (user_id, achievement_key)
-                                VALUES (?, ?)
-                                ON CONFLICT (user_id, achievement_key) DO NOTHING
-                                """, userId, rs.getString("achievement_key"));
-                    }
-                });
+        List<Map<String, Object>> definitions = jdbc.queryForList(
+                "SELECT achievement_key, metric, threshold FROM achievement_definitions");
+        for (Map<String, Object> definition : definitions) {
+            String metric = (String) definition.get("metric");
+            int threshold = ((Number) definition.get("threshold")).intValue();
+            int current = "XP".equals(metric) ? xp : missions;
+            if (current >= threshold) {
+                jdbc.update("""
+                        INSERT INTO user_achievements (user_id, achievement_key)
+                        VALUES (?, ?)
+                        ON CONFLICT (user_id, achievement_key) DO NOTHING
+                        """, userId, definition.get("achievement_key"));
+            }
+        }
     }
 
     @Transactional(readOnly = true)
