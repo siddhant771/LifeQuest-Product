@@ -2,6 +2,7 @@ package com.lifequest.mission.controller;
 
 import com.lifequest.mission.dto.CreateMissionRequest;
 import com.lifequest.mission.dto.MissionResponse;
+import com.lifequest.mission.dto.UpdateMissionRequest;
 import com.lifequest.mission.entity.MissionStatus;
 import com.lifequest.mission.service.MissionService;
 import jakarta.validation.Valid;
@@ -29,6 +30,13 @@ public class MissionController {
     public MissionResponse create(@AuthenticationPrincipal Jwt jwt,
                                   @Valid @RequestBody CreateMissionRequest request) {
         return missionService.create(userId(jwt), request);
+    }
+
+    @PutMapping("/{missionId}")
+    public MissionResponse update(@AuthenticationPrincipal Jwt jwt,
+                                  @PathVariable UUID missionId,
+                                  @Valid @RequestBody UpdateMissionRequest request) {
+        return missionService.update(userId(jwt), missionId, request);
     }
 
     @GetMapping("/goal/{goalId}")
