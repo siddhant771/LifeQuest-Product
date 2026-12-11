@@ -9,5 +9,6 @@ data class PendingProofEntity(
     val missionId: String,
     val evidenceType: String,
     val evidenceContent: String,
-    val createdAt: Long
+    val createdAt: Long,
+    val ownerUserId: String
 )
