@@ -21,7 +21,10 @@ fun RoadmapScreen(goalId: String, onRoadmapClick: (String) -> Unit = {}) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Text("Roadmaps", style = MaterialTheme.typography.headlineMedium)
-            Button(onClick = { showCreate = true }) { Text("Create") }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedButton(onClick = vm::generateRoadmap) { Text("Generate") }
+                Button(onClick = { showCreate = true }) { Text("Create") }
+            }
         }
         Spacer(Modifier.height(12.dp))
         when (val current = state) {
