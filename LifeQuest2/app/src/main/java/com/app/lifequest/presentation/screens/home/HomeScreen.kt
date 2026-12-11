@@ -100,9 +100,9 @@ fun HomeScreen(onLogout: () -> Unit) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Column(Modifier.weight(1f)) {
                                             Text("YOUR MOMENTUM", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.78f))
-                                            Text("Level \${stats.level}", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimary)
+                                            Text("Level ${stats.level}", style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onPrimary)
                                         }
-                                        Text("\${stats.totalXp} XP", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimary)
+                                        Text("${stats.totalXp} XP", style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimary)
                                     }
                                     val xpProgress = (stats.xpIntoLevel / 100f).coerceIn(0f, 1f)
                                     LinearProgressIndicator(
@@ -111,7 +111,7 @@ fun HomeScreen(onLogout: () -> Unit) {
                                         color = MaterialTheme.colorScheme.secondary,
                                         trackColor = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.22f)
                                     )
-                                    Text("\${stats.xpToNextLevel} XP to your next level", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
+                                    Text("${stats.xpToNextLevel} XP to your next level", color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall)
                                 }
                             }
                         }
