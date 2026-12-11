@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
                             onContinue = { needsOnboarding = false }
                         )
                     } else {
-                        HomeScreen(onLogout = {
+                        HomeScreen(profileViewModel = profileViewModel, onLogout = {
                             TokenStorage.clear()
                             needsOnboarding = false
                             authenticated = false
