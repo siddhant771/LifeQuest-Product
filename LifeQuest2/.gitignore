@@ -13,3 +13,11 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Signing credentials and local environment secrets
+*.jks
+*.keystore
+key.properties
+.env
+.env.*
+!.env.example
