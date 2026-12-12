@@ -19,7 +19,9 @@ class ProofSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
         val activeUserId = TokenStorage.getUserId() ?: return@withContext Result.success()
         val api = RetrofitClient.retrofit.create(ProofApi::class.java)
         try {
-            dao.pendingProofs().filter { it.ownerUserId == activeUserId }.forEach { proof ->
+            for (proof in dao.pendingProofs(activeUserId)) {
+                // Stop this account's sync if the user logs out or switches accounts mid-run.
+                if (TokenStorage.getUserId() != activeUserId) return@withContext Result.success()
                 try {
                     api.submit(proof.missionId, SubmitProofRequest(proof.evidenceType, proof.evidenceContent))
                     dao.deleteProof(proof.id)
