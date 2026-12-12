@@ -61,9 +61,11 @@ public class RoadmapGenerationService {
                 version, start, finish));
 
         for (int phase = 0; phase < plan.phaseTitles().length; phase++) {
-            LocalDate phaseStart = start.plusWeeks((long) phase * weeksPerPhase);
+            int phaseStartWeek = phase * totalWeeks / 3;
+            int phaseEndWeek = (phase + 1) * totalWeeks / 3;
+            LocalDate phaseStart = start.plusWeeks(phaseStartWeek);
             if (!phaseStart.isBefore(finish)) break;
-            LocalDate phaseEnd = phaseStart.plusWeeks(weeksPerPhase).minusDays(1);
+            LocalDate phaseEnd = start.plusWeeks(phaseEndWeek).minusDays(1);
             if (phaseEnd.isAfter(finish)) phaseEnd = finish;
             Milestone milestone = milestones.save(Milestone.create(roadmap.getId(), plan.phaseTitles()[phase],
                     plan.phaseDescriptions()[phase], phase + 1, phaseStart, phaseEnd));
