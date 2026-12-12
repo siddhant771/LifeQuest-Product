@@ -44,7 +44,7 @@ class ApiContractTest {
         val request = server.takeRequest()
         assertEquals("POST", request.method)
         assertEquals("/api/v1/auth/register", request.path)
-        assertEquals("Ada", org.json.JSONObject(request.body.readUtf8()).getString("displayName"))
+        assertTrue(request.body.readUtf8().contains("\"displayName\":\"Ada\""))
         assertEquals("user-1", result.id)
     }
 
