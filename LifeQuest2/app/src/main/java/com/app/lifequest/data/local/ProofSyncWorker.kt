@@ -17,7 +17,8 @@ class ProofSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
         LifeQuestDatabase.initialize(applicationContext)
         val dao = LifeQuestDatabase.get().offlineDao()
         val activeUserId = TokenStorage.getUserId() ?: return@withContext Result.success()
-        val api = RetrofitClient.retrofit.create(ProofApi::class.java)
+        val activeToken = TokenStorage.getAccessToken() ?: return@withContext Result.success()
+        val api = RetrofitClient.createProofApi(activeToken)
         try {
             for (proof in dao.pendingProofs(activeUserId)) {
                 // Stop this account's sync if the user logs out or switches accounts mid-run.
