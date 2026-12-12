@@ -12,6 +12,7 @@ import com.lifequest.mission.entity.MissionType;
 import com.lifequest.mission.repository.MissionRepository;
 import com.lifequest.roadmap.repository.RoadmapRepository;
 import com.lifequest.weeklytarget.repository.WeeklyTargetRepository;
+import com.lifequest.user.repository.UserProfileRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -47,7 +48,8 @@ class MissionServiceTest {
                 goalRepository,
                 mock(WeeklyTargetRepository.class),
                 mock(MilestoneRepository.class),
-                mock(RoadmapRepository.class)
+                mock(RoadmapRepository.class),
+                mock(UserProfileRepository.class)
         );
 
         userId = UUID.randomUUID();
@@ -137,7 +139,7 @@ class MissionServiceTest {
     @Test
     void cancellingSeriesSkipsOnlyFuturePendingOccurrences() {
         UUID seriesId = UUID.randomUUID();
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(java.time.ZoneOffset.UTC);
         Mission todayPending = Mission.create(goalId, null, "Read", null, MissionType.DAILY,
                 MissionDifficulty.EASY, 20, today, null, 10);
         Mission futurePending = Mission.create(goalId, null, "Read", null, MissionType.DAILY,
