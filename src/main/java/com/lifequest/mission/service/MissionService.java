@@ -10,11 +10,15 @@ import com.lifequest.mission.entity.MissionStatus;
 import com.lifequest.mission.repository.MissionRepository;
 import com.lifequest.roadmap.repository.RoadmapRepository;
 import com.lifequest.weeklytarget.repository.WeeklyTargetRepository;
+import com.lifequest.user.repository.UserProfileRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.time.DateTimeException;
 import java.util.List;
 import java.util.UUID;
 
@@ -26,19 +30,22 @@ public class MissionService {
     private final WeeklyTargetRepository weeklyTargetRepository;
     private final MilestoneRepository milestoneRepository;
     private final RoadmapRepository roadmapRepository;
+    private final UserProfileRepository userProfileRepository;
 
     public MissionService(
             MissionRepository missionRepository,
             GoalRepository goalRepository,
             WeeklyTargetRepository weeklyTargetRepository,
             MilestoneRepository milestoneRepository,
-            RoadmapRepository roadmapRepository
+            RoadmapRepository roadmapRepository,
+            UserProfileRepository userProfileRepository
     ) {
         this.missionRepository = missionRepository;
         this.goalRepository = goalRepository;
         this.weeklyTargetRepository = weeklyTargetRepository;
         this.milestoneRepository = milestoneRepository;
         this.roadmapRepository = roadmapRepository;
+        this.userProfileRepository = userProfileRepository;
     }
 
     @Transactional
@@ -94,7 +101,7 @@ public class MissionService {
         List<Mission> series = missionRepository.findByRecurrenceSeriesIdOrderByScheduledDateAsc(seriesId);
         if (series.isEmpty()) throw new IllegalArgumentException("Recurring mission series not found");
         verifyGoalOwnership(userId, series.get(0).getGoalId());
-        LocalDate today = LocalDate.now();
+        LocalDate today = LocalDate.now(userZone(userId));
         int cancelled = 0;
         for (Mission mission : series) {
             if (mission.getScheduledDate().isAfter(today) && mission.getStatus() == MissionStatus.PENDING) {
@@ -174,6 +181,18 @@ public class MissionService {
         mission.setCompletedAt(null);
         mission.setUpdatedAt(OffsetDateTime.now());
         return toResponse(missionRepository.save(mission));
+    }
+
+    private ZoneId userZone(UUID userId) {
+        return userProfileRepository.findById(userId)
+                .map(profile -> {
+                    try {
+                        return ZoneId.of(profile.getTimezone());
+                    } catch (DateTimeException | NullPointerException ignored) {
+                        return ZoneOffset.UTC;
+                    }
+                })
+                .orElse(ZoneOffset.UTC);
     }
 
     private void validateDates(LocalDate scheduledDate, LocalDate dueDate) {
