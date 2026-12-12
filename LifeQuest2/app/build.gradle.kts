@@ -1,3 +1,5 @@
+import java.net.URI
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -82,7 +84,7 @@ dependencies {
 val verifyReleaseBaseUrl = tasks.register("verifyReleaseBaseUrl") {
     doLast {
         val configuredUrl = lifeQuestBaseUrlProperty.orNull
-        val uri = configuredUrl?.let { runCatching { java.net.URI(it) }.getOrNull() }
+        val uri = configuredUrl?.let { runCatching { URI(it) }.getOrNull() }
         if (uri?.scheme != "https" || uri.host.isNullOrBlank()) {
             throw GradleException(
                 "Release builds require -PLIFEQUEST_BASE_URL=https://your-api-domain/; " +
