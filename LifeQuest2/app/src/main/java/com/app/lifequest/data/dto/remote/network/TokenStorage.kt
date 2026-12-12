@@ -9,6 +9,8 @@ import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
+import org.json.JSONObject
+import java.util.UUID
 
 /**
  * Stores the access token encrypted with an AES key held by Android Keystore.
@@ -60,7 +62,26 @@ object TokenStorage {
     }
 
     @Synchronized
-    fun getUserId(): String? = preferences?.getString("session_user_id", null)
+    fun getUserId(): String? {
+        val prefs = preferences ?: return null
+        prefs.getString("session_user_id", null)?.takeIf { it.isNotBlank() }?.let { return it }
+
+        // Older installs stored the encrypted JWT before session_user_id was introduced.
+        // Recover its UUID subject locally so existing signed-in users keep working.
+        val token = getAccessToken() ?: return null
+        val payload = token.split('.').getOrNull(1) ?: return null
+        val subject = runCatching {
+            val decoded = String(
+                Base64.decode(payload, Base64.URL_SAFE or Base64.NO_WRAP),
+                Charsets.UTF_8
+            )
+            JSONObject(decoded).optString("sub").takeIf { it.isNotBlank() }
+        }.getOrNull() ?: return null
+        val userId = runCatching { UUID.fromString(subject).toString() }.getOrNull() ?: return null
+
+        prefs.edit().putString("session_user_id", userId).apply()
+        return userId
+    }
 
     @Synchronized
     fun clear() {
