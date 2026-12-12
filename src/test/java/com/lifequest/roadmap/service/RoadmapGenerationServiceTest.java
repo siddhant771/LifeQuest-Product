@@ -47,7 +47,7 @@ class RoadmapGenerationServiceTest {
         LocalDate start = LocalDate.now();
         goal = Goal.create(userId, new CreateGoalRequest(
                 "Prepare for GATE CS", "Prepare for the computer science exam", "EXAM",
-                "BEGINNER", "Be ready for the GATE CS exam", start, start.plusDays(20), 120));
+                "BEGINNER", "Be ready for the GATE CS exam", start, start.plusDays(21), 120));
         goalId = goal.getId();
         when(goals.findById(goalId)).thenReturn(Optional.of(goal));
     }
@@ -55,7 +55,7 @@ class RoadmapGenerationServiceTest {
     @Test
     void generatesExamSpecificPhasesAndWeeklyActions() {
         GoalAssessment assessment = GoalAssessment.create(goalId, userId, 2, 10,
-                "BEGINNER", "Needs practice in core subjects", LocalDate.now().plusDays(20));
+                "BEGINNER", "Needs practice in core subjects", LocalDate.now().plusDays(21));
         when(assessments.findByGoalIdAndUserIdOrderByCreatedAtDesc(goalId, userId))
                 .thenReturn(List.of(assessment));
         when(roadmaps.findTopByGoalIdOrderByVersionDesc(goalId)).thenReturn(Optional.empty());
@@ -74,7 +74,7 @@ class RoadmapGenerationServiceTest {
         assertEquals("Revise and measure exam readiness", generated.get(2).getTitle());
 
         ArgumentCaptor<WeeklyTarget> weeklyCaptor = ArgumentCaptor.forClass(WeeklyTarget.class);
-        verify(weeklyTargets, times(3)).save(weeklyCaptor.capture());
+        verify(weeklyTargets, times(4)).save(weeklyCaptor.capture());
         assertTrue(weeklyCaptor.getAllValues().get(0).getTitle().contains("syllabus"));
         assertTrue(weeklyCaptor.getAllValues().get(0).getDescription().contains("10 hours"));
     }
