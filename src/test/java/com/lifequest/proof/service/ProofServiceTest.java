@@ -10,6 +10,7 @@ import com.lifequest.proof.entity.ProofSubmission;
 import com.lifequest.proof.entity.ProofStatus;
 import com.lifequest.proof.repository.ProofSubmissionRepository;
 import com.lifequest.proof.repository.XpLedgerRepository;
+import com.lifequest.user.repository.UserProfileRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +43,7 @@ class ProofServiceTest {
         achievementService = mock(AchievementService.class);
         service = new ProofService(
                 proofRepository, xpRepository, missionRepository, goalRepository,
-                "test-review-key", achievementService
+                mock(UserProfileRepository.class), "test-review-key", achievementService
         );
 
         userId = UUID.randomUUID();
