@@ -11,9 +11,7 @@ val lifeQuestBaseUrl = lifeQuestBaseUrlProperty.orElse("http://10.0.2.2:8080/").
 
 android {
     namespace = "com.app.lifequest"
-    compileSdk {
-        version = release(37)
-    }
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.app.lifequest"
@@ -64,13 +62,8 @@ dependencies {
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
-
-
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
-
-
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
-
     implementation("com.squareup.okhttp3:logging-interceptor:4.12.0")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.4")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.9.4")
@@ -78,7 +71,6 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.work.runtime.ktx)
-
 }
 
 val verifyReleaseBaseUrl = tasks.register("verifyReleaseBaseUrl") {
