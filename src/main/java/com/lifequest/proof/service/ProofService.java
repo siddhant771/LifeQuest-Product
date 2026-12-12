@@ -88,7 +88,8 @@ public class ProofService {
     @Transactional
     public ProofResponse review(UUID proofId, ReviewProofRequest request, String suppliedKey) {
         verifyReviewKey(suppliedKey);
-        ProofSubmission proof = proofRepository.findById(proofId)
+        // Serialize reviews for the same proof so concurrent approvals cannot award XP twice.
+        ProofSubmission proof = proofRepository.findByIdForUpdate(proofId)
                 .orElseThrow(() -> new IllegalArgumentException("Proof not found"));
         if (proof.getStatus() != ProofStatus.PENDING) {
             throw new IllegalArgumentException("This proof has already been reviewed");
