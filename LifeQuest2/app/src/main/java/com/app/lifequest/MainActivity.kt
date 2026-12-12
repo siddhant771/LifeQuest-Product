@@ -4,10 +4,23 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.runtime.*
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.app.lifequest.data.dto.remote.network.TokenStorage
 import com.app.lifequest.data.local.LifeQuestDatabase
@@ -33,7 +46,21 @@ class MainActivity : ComponentActivity() {
                 }
                 var needsOnboarding by remember { mutableStateOf(false) }
                 var checkingProfile by remember { mutableStateOf(authenticated) }
-                LaunchedEffect(authenticated) {
+                val sessionUserId = if (authenticated) {
+                    TokenStorage.getUserId().orEmpty().ifBlank { "legacy-session" }
+                } else {
+                    "signed-out"
+                }
+                val sessionViewModelOwner = remember(sessionUserId) {
+                    object : ViewModelStoreOwner {
+                        override val viewModelStore = ViewModelStore()
+                    }
+                }
+                DisposableEffect(sessionViewModelOwner) {
+                    onDispose { sessionViewModelOwner.viewModelStore.clear() }
+                }
+
+                LaunchedEffect(authenticated, sessionUserId) {
                     if (authenticated) {
                         checkingProfile = true
                         try {
@@ -49,34 +76,37 @@ class MainActivity : ComponentActivity() {
                         checkingProfile = false
                     }
                 }
-                val profileFactory = remember {
-                    object : ViewModelProvider.Factory {
-                        @Suppress("UNCHECKED_CAST")
-                        override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                            ProfileViewModel(NetworkModule.profileRepository) as T
-                    }
-                }
-                val profileViewModel: ProfileViewModel = viewModel(factory = profileFactory)
 
                 if (authenticated) {
-                    if (checkingProfile) {
-                        androidx.compose.foundation.layout.Box(
-                            modifier = androidx.compose.ui.Modifier.fillMaxSize(),
-                            contentAlignment = androidx.compose.ui.Alignment.Center
-                        ) {
-                            androidx.compose.material3.CircularProgressIndicator()
+                    CompositionLocalProvider(LocalViewModelStoreOwner provides sessionViewModelOwner) {
+                        val profileFactory = remember {
+                            object : ViewModelProvider.Factory {
+                                @Suppress("UNCHECKED_CAST")
+                                override fun <T : ViewModel> create(modelClass: Class<T>): T =
+                                    ProfileViewModel(NetworkModule.profileRepository) as T
+                            }
                         }
-                    } else if (needsOnboarding) {
-                        ProfileScreen(
-                            viewModel = profileViewModel,
-                            onContinue = { needsOnboarding = false }
-                        )
-                    } else {
-                        HomeScreen(profileViewModel = profileViewModel, onLogout = {
-                            TokenStorage.clear()
-                            needsOnboarding = false
-                            authenticated = false
-                        })
+                        val profileViewModel: ProfileViewModel = viewModel(factory = profileFactory)
+
+                        if (checkingProfile) {
+                            Box(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator()
+                            }
+                        } else if (needsOnboarding) {
+                            ProfileScreen(
+                                viewModel = profileViewModel,
+                                onContinue = { needsOnboarding = false }
+                            )
+                        } else {
+                            HomeScreen(profileViewModel = profileViewModel, onLogout = {
+                                TokenStorage.clear()
+                                needsOnboarding = false
+                                authenticated = false
+                            })
+                        }
                     }
                 } else {
                     AuthScreen(onAuthenticated = { onboardingNeeded ->
