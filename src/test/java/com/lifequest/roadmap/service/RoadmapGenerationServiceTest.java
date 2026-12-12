@@ -49,12 +49,7 @@ class RoadmapGenerationServiceTest {
                 "Prepare for GATE CS", "Prepare for the computer science exam", "EXAM",
                 "BEGINNER", "Be ready for the GATE CS exam", start, start.plusDays(20), 120));
         goalId = goal.getId();
-
         when(goals.findById(goalId)).thenReturn(Optional.of(goal));
-        when(roadmaps.findTopByGoalIdOrderByVersionDesc(goalId)).thenReturn(Optional.empty());
-        when(roadmaps.save(any(Roadmap.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(milestones.save(any(Milestone.class))).thenAnswer(invocation -> invocation.getArgument(0));
-        when(weeklyTargets.save(any(WeeklyTarget.class))).thenAnswer(invocation -> invocation.getArgument(0));
     }
 
     @Test
@@ -63,6 +58,10 @@ class RoadmapGenerationServiceTest {
                 "BEGINNER", "Needs practice in core subjects", LocalDate.now().plusDays(20));
         when(assessments.findByGoalIdAndUserIdOrderByCreatedAtDesc(goalId, userId))
                 .thenReturn(List.of(assessment));
+        when(roadmaps.findTopByGoalIdOrderByVersionDesc(goalId)).thenReturn(Optional.empty());
+        when(roadmaps.save(any(Roadmap.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(milestones.save(any(Milestone.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(weeklyTargets.save(any(WeeklyTarget.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         UUID roadmapId = service.generate(userId, goalId);
 
