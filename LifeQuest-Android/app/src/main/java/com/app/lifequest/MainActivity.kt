@@ -66,7 +66,14 @@ class MainActivity : ComponentActivity() {
                         try {
                             needsOnboarding = !NetworkModule.profileRepository.getProfile().onboardingCompleted
                         } catch (error: retrofit2.HttpException) {
-                            if (error.code() == 400 || error.code() == 404) needsOnboarding = true
+                            when (error.code()) {
+                                400, 404 -> needsOnboarding = true
+                                401 -> {
+                                    TokenStorage.clear()
+                                    needsOnboarding = false
+                                    authenticated = false
+                                }
+                            }
                         } catch (_: Exception) {
                             // Keep the signed-in home available when profile lookup is temporarily offline.
                         } finally {
