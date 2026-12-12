@@ -90,4 +90,9 @@ jobs:
           exit 1
       - name: Stop containerized stack
         if: always()
+        env:
+          DB_USERNAME: lifequest_user
+          DB_PASSWORD: lifequest_dev_password
+          LIFEQUEST_JWT_SECRET: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
+          LIFEQUEST_REVIEW_KEY: ci-only-review-key
         run: docker compose down --volumes
