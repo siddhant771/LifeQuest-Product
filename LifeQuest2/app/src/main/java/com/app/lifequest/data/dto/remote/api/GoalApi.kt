@@ -3,6 +3,7 @@ package com.app.lifequest.data.dto.remote.api
 import com.app.lifequest.data.dto.remote.CreateGoalRequest
 import com.app.lifequest.data.dto.remote.GoalProgressResponse
 import com.app.lifequest.data.dto.remote.GoalResponse
+import com.app.lifequest.data.dto.remote.GoalRecommendationResponse
 import retrofit2.http.*
 
 interface GoalApi {
@@ -26,4 +27,8 @@ interface GoalApi {
 
     @GET("api/v1/goals/{goalId}/progress")
     suspend fun getProgress(@Path("goalId") goalId: String): GoalProgressResponse
+
+    @GET("api/v1/goals/{goalId}/recommendations")
+    suspend fun getRecommendations(@Path("goalId") goalId: String): List<GoalRecommendationResponse>
 }
+

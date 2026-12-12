@@ -18,10 +18,12 @@ import androidx.compose.ui.unit.dp
 import com.app.lifequest.data.dto.remote.CreateMissionRequest
 import com.app.lifequest.data.dto.remote.CreateMissionSeriesRequest
 import com.app.lifequest.data.dto.remote.MissionResponse
+import com.app.lifequest.data.dto.remote.GoalRecommendationResponse
 import com.app.lifequest.data.dto.remote.ProofResponse
 import com.app.lifequest.data.dto.remote.SubmitProofRequest
 import com.app.lifequest.data.dto.remote.UpdateMissionRequest
 import com.app.lifequest.data.dto.remote.api.MissionApi
+import com.app.lifequest.data.dto.remote.api.GoalApi
 import com.app.lifequest.data.dto.remote.api.ProofApi
 import com.app.lifequest.data.dto.remote.network.NetworkModule
 import com.app.lifequest.data.dto.remote.network.RetrofitClient
@@ -40,7 +42,9 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
     val today = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
     val proofApi = remember { RetrofitClient.retrofit.create(ProofApi::class.java) }
     val missionApi = remember { RetrofitClient.retrofit.create(MissionApi::class.java) }
+    val goalApi = remember { RetrofitClient.retrofit.create(GoalApi::class.java) }
     var missions by remember(goalId) { mutableStateOf<List<MissionResponse>>(emptyList()) }
+    var recommendations by remember(goalId) { mutableStateOf<List<GoalRecommendationResponse>>(emptyList()) }
     var selectedFilter by remember { mutableStateOf("ALL") }
     var selectedCalendarDate by remember { mutableStateOf(today) }
     var weekOffset by remember { mutableIntStateOf(0) }
@@ -102,10 +106,16 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
         scope.launch {
             loading = true
             error = null
+            recommendations = emptyList()
             try {
                 missions = NetworkModule.missionRepository.getMissionsByGoal(goalId)
             } catch (e: Exception) {
                 error = e.message ?: "Unable to load missions"
+            }
+            try {
+                recommendations = goalApi.getRecommendations(goalId)
+            } catch (_: Exception) {
+                // Keep the mission planner usable if the advice endpoint is temporarily unavailable.
             } finally {
                 loading = false
             }
@@ -131,6 +141,30 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                 Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(it, modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.onErrorContainer)
                     TextButton(onClick = ::refresh) { Text("Retry") }
+                }
+            }
+        }
+
+        recommendations.firstOrNull()?.let { recommendation ->
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+            ) {
+                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("A NEXT STEP FOR YOU", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(recommendation.title, style = MaterialTheme.typography.titleMedium)
+                    Text(recommendation.explanation, style = MaterialTheme.typography.bodyMedium)
+                    val suggestedMission = recommendation.missionId?.let { id -> missions.firstOrNull { it.id == id } }
+                    if (suggestedMission != null && recommendation.action == "RESCHEDULE") {
+                        TextButton(onClick = {
+                            title = suggestedMission.title
+                            description = suggestedMission.description.orEmpty()
+                            minutes = suggestedMission.estimatedMinutes.toString()
+                            scheduledDate = recommendation.suggestedDate ?: suggestedMission.scheduledDate
+                            editingMission = suggestedMission
+                        }) { Text("Review suggested date") }
+                    }
                 }
             }
         }
@@ -574,3 +608,4 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
         )
     }
 }
+
