@@ -4,9 +4,8 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
-val lifeQuestBaseUrl = providers.gradleProperty("LIFEQUEST_BASE_URL")
-    .orElse("http://10.0.2.2:8080/")
-    .get()
+val lifeQuestBaseUrlProperty = providers.gradleProperty("LIFEQUEST_BASE_URL")
+val lifeQuestBaseUrl = lifeQuestBaseUrlProperty.orElse("http://10.0.2.2:8080/").get()
 
 android {
     namespace = "com.app.lifequest"
@@ -78,4 +77,21 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.work.runtime.ktx)
 
+}
+
+val verifyReleaseBaseUrl = tasks.register("verifyReleaseBaseUrl") {
+    doLast {
+        val configuredUrl = lifeQuestBaseUrlProperty.orNull
+        val uri = configuredUrl?.let { runCatching { java.net.URI(it) }.getOrNull() }
+        if (uri?.scheme != "https" || uri.host.isNullOrBlank()) {
+            throw GradleException(
+                "Release builds require -PLIFEQUEST_BASE_URL=https://your-api-domain/; " +
+                    "the emulator URL is only for debug builds."
+            )
+        }
+    }
+}
+
+tasks.matching { it.name == "preReleaseBuild" }.configureEach {
+    dependsOn(verifyReleaseBaseUrl)
 }
