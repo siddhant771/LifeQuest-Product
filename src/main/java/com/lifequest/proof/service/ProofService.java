@@ -9,6 +9,7 @@ import com.lifequest.proof.dto.*;
 import com.lifequest.proof.entity.*;
 import com.lifequest.proof.repository.ProofSubmissionRepository;
 import com.lifequest.proof.repository.XpLedgerRepository;
+import com.lifequest.user.repository.UserProfileRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,6 +20,8 @@ import java.security.MessageDigest;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.time.ZoneId;
+import java.time.DateTimeException;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.UUID;
@@ -29,17 +32,20 @@ public class ProofService {
     private final XpLedgerRepository xpRepository;
     private final MissionRepository missionRepository;
     private final GoalRepository goalRepository;
+    private final UserProfileRepository userProfileRepository;
     private final String reviewKey;
     private final AchievementService achievementService;
 
     public ProofService(ProofSubmissionRepository proofRepository, XpLedgerRepository xpRepository,
                         MissionRepository missionRepository, GoalRepository goalRepository,
+                        UserProfileRepository userProfileRepository,
                         @Value("${lifequest.review.key:}") String reviewKey,
                         AchievementService achievementService) {
         this.proofRepository = proofRepository;
         this.xpRepository = xpRepository;
         this.missionRepository = missionRepository;
         this.goalRepository = goalRepository;
+        this.userProfileRepository = userProfileRepository;
         this.reviewKey = reviewKey;
         this.achievementService = achievementService;
     }
@@ -119,16 +125,29 @@ public class ProofService {
         int total = entries.stream().mapToInt(XpLedgerEntry::getPoints).sum();
         int level = (total / 100) + 1;
         int into = total % 100;
+        ZoneId userZone = userZone(userId);
         LinkedHashSet<LocalDate> days = new LinkedHashSet<>();
-        entries.forEach(e -> days.add(e.getAwardedAt().atZoneSameInstant(ZoneOffset.UTC).toLocalDate()));
+        entries.forEach(e -> days.add(e.getAwardedAt().atZoneSameInstant(userZone).toLocalDate()));
         int streak = 0;
-        LocalDate cursor = LocalDate.now(ZoneOffset.UTC);
+        LocalDate cursor = LocalDate.now(userZone);
         if (!days.contains(cursor)) cursor = cursor.minusDays(1);
         while (days.contains(cursor)) {
             streak++;
             cursor = cursor.minusDays(1);
         }
         return new ProgressSummaryResponse(total, level, into, 100 - into, entries.size(), streak);
+    }
+
+    private ZoneId userZone(UUID userId) {
+        return userProfileRepository.findById(userId)
+                .map(profile -> {
+                    try {
+                        return ZoneId.of(profile.getTimezone());
+                    } catch (DateTimeException | NullPointerException ignored) {
+                        return ZoneOffset.UTC;
+                    }
+                })
+                .orElse(ZoneOffset.UTC);
     }
 
     private Mission ownedMission(UUID userId, UUID missionId) {
