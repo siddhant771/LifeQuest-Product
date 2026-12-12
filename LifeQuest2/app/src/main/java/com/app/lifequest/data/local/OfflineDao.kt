@@ -10,8 +10,8 @@ interface OfflineDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun enqueueProof(proof: PendingProofEntity)
 
-    @Query("SELECT * FROM pending_proofs ORDER BY createdAt ASC")
-    suspend fun pendingProofs(): List<PendingProofEntity>
+    @Query("SELECT * FROM pending_proofs WHERE ownerUserId = :ownerUserId ORDER BY createdAt ASC")
+    suspend fun pendingProofs(ownerUserId: String): List<PendingProofEntity>
 
     @Query("DELETE FROM pending_proofs WHERE id = :id")
     suspend fun deleteProof(id: String)
