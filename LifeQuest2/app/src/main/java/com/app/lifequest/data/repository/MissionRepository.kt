@@ -6,6 +6,7 @@ import com.app.lifequest.data.dto.remote.api.MissionApi
 import com.app.lifequest.data.local.LifeQuestDatabase
 import com.app.lifequest.data.local.MissionCacheEntity
 import com.app.lifequest.data.dto.remote.network.TokenStorage
+import com.app.lifequest.data.dto.remote.network.RetrofitClient
 import com.google.gson.Gson
 
 class MissionRepository(private val missionApi: MissionApi) {
@@ -15,31 +16,49 @@ class MissionRepository(private val missionApi: MissionApi) {
         missionApi.createMission(request)
 
     suspend fun getMissionsByGoal(goalId: String): List<MissionResponse> {
-        val ownerUserId = TokenStorage.getUserId() ?: throw IllegalStateException("Sign in to view missions")
+        val session = TokenStorage.getSessionSnapshot()
+            ?: throw IllegalStateException("Sign in to view missions")
+        val accountApi = RetrofitClient.createMissionApi(session.accessToken)
         return try {
-            val remote = missionApi.getMissionsByGoal(goalId)
+            val remote = accountApi.getMissionsByGoal(goalId)
+            requireActiveAccount(session.userId)
             val dao = LifeQuestDatabase.get().offlineDao()
-            dao.clearMissionCache(goalId, ownerUserId)
+            dao.clearMissionCache(goalId, session.userId)
             dao.cacheMissions(remote.map {
-                MissionCacheEntity(it.id, goalId, gson.toJson(it), System.currentTimeMillis(), ownerUserId)
+                MissionCacheEntity(it.id, goalId, gson.toJson(it), System.currentTimeMillis(), session.userId)
             })
+            requireActiveAccount(session.userId)
             remote
         } catch (networkError: Exception) {
-            val cached = LifeQuestDatabase.get().offlineDao().missionsForGoal(goalId, ownerUserId)
+            requireActiveAccount(session.userId)
+            val cached = LifeQuestDatabase.get().offlineDao().missionsForGoal(goalId, session.userId)
                 .mapNotNull { runCatching { gson.fromJson(it.jsonPayload, MissionResponse::class.java) }.getOrNull() }
+            requireActiveAccount(session.userId)
             if (cached.isNotEmpty()) cached else throw networkError
         }
     }
 
     suspend fun getMissionsByDate(goalId: String, date: String): List<MissionResponse> {
-        val ownerUserId = TokenStorage.getUserId() ?: throw IllegalStateException("Sign in to view missions")
+        val session = TokenStorage.getSessionSnapshot()
+            ?: throw IllegalStateException("Sign in to view missions")
+        val accountApi = RetrofitClient.createMissionApi(session.accessToken)
         return try {
-            missionApi.getMissionsByDate(goalId, date)
+            val remote = accountApi.getMissionsByDate(goalId, date)
+            requireActiveAccount(session.userId)
+            remote
         } catch (networkError: Exception) {
-            val cached = LifeQuestDatabase.get().offlineDao().missionsForGoal(goalId, ownerUserId)
+            requireActiveAccount(session.userId)
+            val cached = LifeQuestDatabase.get().offlineDao().missionsForGoal(goalId, session.userId)
                 .mapNotNull { runCatching { gson.fromJson(it.jsonPayload, MissionResponse::class.java) }.getOrNull() }
                 .filter { it.scheduledDate == date }
+            requireActiveAccount(session.userId)
             if (cached.isNotEmpty()) cached else throw networkError
+        }
+    }
+
+    private fun requireActiveAccount(expectedUserId: String) {
+        check(TokenStorage.getUserId() == expectedUserId) {
+            "Account changed while loading missions. Please refresh."
         }
     }
 
