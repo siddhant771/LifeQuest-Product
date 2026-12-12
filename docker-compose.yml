@@ -5,8 +5,8 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_DB: lifequest
-      POSTGRES_USER: ${DB_USERNAME:-lifequest_user}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-lifequest_dev_password}
+      POSTGRES_USER: "${DB_USERNAME:-lifequest_user}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD:-lifequest_dev_password}"
     ports:
       - "5432:5432"
     volumes:
@@ -28,10 +28,10 @@ services:
         condition: service_healthy
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/lifequest
-      DB_USERNAME: ${DB_USERNAME:-lifequest_user}
-      DB_PASSWORD: ${DB_PASSWORD:-lifequest_dev_password}
-      LIFEQUEST_JWT_SECRET: ${LIFEQUEST_JWT_SECRET:?Set LIFEQUEST_JWT_SECRET in .env}
-      LIFEQUEST_REVIEW_KEY: ${LIFEQUEST_REVIEW_KEY:?Set LIFEQUEST_REVIEW_KEY in .env}
+      DB_USERNAME: "${DB_USERNAME:-lifequest_user}"
+      DB_PASSWORD: "${DB_PASSWORD:-lifequest_dev_password}"
+      LIFEQUEST_JWT_SECRET: "${LIFEQUEST_JWT_SECRET:?Set LIFEQUEST_JWT_SECRET in .env}"
+      LIFEQUEST_REVIEW_KEY: "${LIFEQUEST_REVIEW_KEY:?Set LIFEQUEST_REVIEW_KEY in .env}"
     ports:
       - "8080:8080"
 
