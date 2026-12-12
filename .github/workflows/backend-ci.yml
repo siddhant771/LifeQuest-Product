@@ -4,25 +4,16 @@ on:
   push:
     branches: [ "master" ]
     paths:
-      - "src/**"
-      - "pom.xml"
-      - "Dockerfile"
-      - ".dockerignore"
-      - "docker-compose.yml"
-      - ".env.example"
-      - "README.md"
+      - "LifeQuest-Java-Backend/**"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     branches: [ "master" ]
     paths:
-      - "src/**"
-      - "pom.xml"
-      - "Dockerfile"
-      - ".dockerignore"
-      - "docker-compose.yml"
-      - ".env.example"
-      - "README.md"
+      - "LifeQuest-Java-Backend/**"
       - ".github/workflows/backend-ci.yml"
+
+permissions:
+  contents: read
 
 concurrency:
   group: backend-ci-${{ github.ref }}
@@ -45,6 +36,9 @@ jobs:
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
+    defaults:
+      run:
+        working-directory: LifeQuest-Java-Backend
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -54,6 +48,7 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+          cache-dependency-path: LifeQuest-Java-Backend/pom.xml
       - name: Run backend tests
         env:
           DB_URL: jdbc:postgresql://localhost:5432/lifequest
@@ -75,7 +70,7 @@ jobs:
         env:
           DB_USERNAME: lifequest_user
           DB_PASSWORD: lifequest_dev_password
-          LIFEQUEST_JWT_SECRET: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
+          LIFEQUEST_JWT_SECRET: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwNTY3ODkwMTIzNDU2Nzg5MDE=
           LIFEQUEST_REVIEW_KEY: ci-only-review-key
         run: docker compose up --build --detach
       - name: Verify containerized API health
@@ -93,6 +88,6 @@ jobs:
         env:
           DB_USERNAME: lifequest_user
           DB_PASSWORD: lifequest_dev_password
-          LIFEQUEST_JWT_SECRET: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
+          LIFEQUEST_JWT_SECRET: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwNTY3ODkwMTIzNDU2Nzg5MDE=
           LIFEQUEST_REVIEW_KEY: ci-only-review-key
         run: docker compose down --volumes
