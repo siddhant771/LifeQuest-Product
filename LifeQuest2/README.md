@@ -38,7 +38,7 @@ Run local unit tests:
 ./gradlew :app:testDebugUnitTest
 ```
 
-The CI workflow runs unit tests and assembles both debug and release APKs using a non-production HTTPS URL solely to verify the release build configuration. Replace it with the deployed backend URL when producing an installable release.
+The CI workflow runs unit tests and assembles both debug and release variants using a non-production HTTPS URL solely to verify compilation and release configuration. The CI release APK is not Play Store-ready until it is signed with your private upload keystore. Keep the keystore and passwords outside Git; configure them securely in your release environment. Replace the CI URL with the deployed backend URL when producing a real release.
 
 ## Offline behavior and account privacy
 
