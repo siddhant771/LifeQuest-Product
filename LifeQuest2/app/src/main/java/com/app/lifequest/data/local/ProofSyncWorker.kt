@@ -27,6 +27,8 @@ class ProofSyncWorker(context: Context, params: WorkerParameters) : CoroutineWor
                     dao.deleteProof(proof.id)
                 } catch (http: HttpException) {
                     if (http.code() >= 500 || http.code() == 429) return@withContext Result.retry()
+                    // Do not issue a reconciliation request using a different account's session.
+                    if (TokenStorage.getUserId() != activeUserId) return@withContext Result.success()
                     // A previous attempt may have reached the server but timed out before local deletion.
                     val alreadyReceived = runCatching { api.list(proof.missionId) }.getOrNull()
                         ?.any { it.evidenceType == proof.evidenceType &&
