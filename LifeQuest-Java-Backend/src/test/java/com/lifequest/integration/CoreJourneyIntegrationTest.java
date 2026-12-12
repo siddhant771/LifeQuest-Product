@@ -97,6 +97,10 @@ class CoreJourneyIntegrationTest {
                 .andExpect(status().isCreated()).andReturn());
         String missionId = mission.get("id").asText();
 
+        mvc.perform(patch("/api/v1/missions/{missionId}/status", missionId)
+                        .header("Authorization", bearer(token)).param("status", "IN_PROGRESS"))
+                .andExpect(status().isOk());
+
         JsonNode proof = body(mvc.perform(post("/api/v1/missions/{missionId}/proofs", missionId)
                         .header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"evidenceType\":\"TEXT\",\"evidenceContent\":\"Finished practice set and reviewed mistakes\"}"))
