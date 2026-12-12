@@ -1,10 +1,10 @@
-# LifeQuest — Full Product Scope and 100% Acceptance Criteria
+# LifeQuest — Scope, Verification, and Release Gaps
 
 ## Product promise
 
 LifeQuest helps a person turn a meaningful goal into a realistic plan, execute daily actions, prove progress, and adapt the plan over time. It supports career and technology, academics and exams, fitness and health habits, sports, and personal development.
 
-A feature is complete only when its Android experience, backend behavior, security, error states, and tests are verified. A screen or endpoint existing is not sufficient.
+This checklist records implemented foundations separately from acceptance gaps. A screen or endpoint existing is not sufficient evidence of a complete, secure end-to-end feature. Android CI currently runs JVM unit tests and APK builds; the Compose instrumentation tests exist but are not run by CI yet.
 
 ## 1. Identity, authentication, and onboarding
 
@@ -125,8 +125,8 @@ A feature is complete only when its Android experience, backend behavior, securi
 
 - [x] Android GitHub Actions build workflow exists.
 - [x] Backend GitHub Actions test workflow exists.
-- [ ] Latest Android CI green after all current UI/onboarding commits.
-- [ ] Latest backend CI green after all current profile changes.
+- [x] Android JVM tests and debug/release APK builds pass on the latest UI commit (GitHub Actions run 49033137393).
+- [x] Backend tests, package, Docker Compose validation, and container health check pass on the current master commit (GitHub Actions run 49031199640).
 - [ ] End-to-end acceptance tests on a clean PostgreSQL database and Android emulator/device.
 - [ ] Verify migrations from both empty and previous-version databases.
 - [ ] Release build, signing configuration, versioning, and crash reporting.
