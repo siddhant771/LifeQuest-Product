@@ -49,4 +49,30 @@ object RetrofitClient {
     fun createWeeklyTargetApi(): WeeklyTargetApi = retrofit.create(WeeklyTargetApi::class.java)
     fun createMissionApi(): MissionApi = retrofit.create(MissionApi::class.java)
     fun createProofApi(): ProofApi = retrofit.create(ProofApi::class.java)
+
+    /**
+     * Creates an API client pinned to the token captured for one account's offline queue.
+     * This prevents a concurrent account switch from changing the Authorization header
+     * halfway through a background proof sync.
+     */
+    fun createProofApi(accessToken: String): ProofApi {
+        require(accessToken.isNotBlank()) { "An account token is required for proof sync" }
+        val pinnedAuthInterceptor = okhttp3.Interceptor { chain ->
+            val request = chain.request().newBuilder()
+                .header("Authorization", "Bearer $accessToken")
+                .build()
+            chain.proceed(request)
+        }
+        val pinnedClient = OkHttpClient.Builder()
+            .addInterceptor(pinnedAuthInterceptor)
+            .addInterceptor(loggingInterceptor)
+            .build()
+        val pinnedRetrofit = Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .client(pinnedClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+        return pinnedRetrofit.create(ProofApi::class.java)
+    }
+
 }
