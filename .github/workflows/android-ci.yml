@@ -21,6 +21,6 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)"
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
-      - name: Build debug APK
+      - name: Run Android unit tests and build debug and release APKs
         working-directory: LifeQuest2
-        run: bash ./gradlew :app:assembleDebug
+        run: bash ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease
