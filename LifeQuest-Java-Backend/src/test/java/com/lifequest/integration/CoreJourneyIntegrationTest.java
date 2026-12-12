@@ -44,7 +44,7 @@ class CoreJourneyIntegrationTest {
         assertFalse(createdProfile.get("onboardingCompleted").asBoolean());
         JsonNode completedProfile = body(mvc.perform(put("/api/v1/users/me/profile")
                         .header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
-                        .content("""{"bio":"Preparing for an exam","timezone":"Asia/Kolkata"}"""))
+                        .content("{\"bio\":\"Preparing for an exam\",\"timezone\":\"Asia/Kolkata\"}"))
                 .andExpect(status().isOk()).andReturn());
         assertTrue(completedProfile.get("onboardingCompleted").asBoolean());
 
@@ -99,14 +99,14 @@ class CoreJourneyIntegrationTest {
 
         JsonNode proof = body(mvc.perform(post("/api/v1/missions/{missionId}/proofs", missionId)
                         .header("Authorization", bearer(token)).contentType(MediaType.APPLICATION_JSON)
-                        .content("""{"evidenceType":"TEXT","evidenceContent":"Finished practice set and reviewed mistakes"}"""))
+                        .content("{\"evidenceType\":\"TEXT\",\"evidenceContent\":\"Finished practice set and reviewed mistakes\"}"))
                 .andExpect(status().isCreated()).andReturn());
         String proofId = proof.get("id").asText();
 
         mvc.perform(post("/api/v1/proofs/{proofId}/review", proofId)
                         .header("Authorization", bearer(token)).header("X-LifeQuest-Review-Key", "test-review-key")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("""{"approved":true,"reviewNote":"Verified"}"""))
+                        .content("{\"approved\":true,\"reviewNote\":\"Verified\"}"))
                 .andExpect(status().isOk());
 
         JsonNode progress = body(mvc.perform(get("/api/v1/progress/summary").header("Authorization", bearer(token)))
