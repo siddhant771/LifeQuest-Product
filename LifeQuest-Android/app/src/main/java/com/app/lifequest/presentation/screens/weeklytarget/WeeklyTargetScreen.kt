@@ -10,15 +10,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.app.lifequest.data.dto.remote.network.NetworkModule
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.app.lifequest.presentation.screens.roadmap.EmptyPanel
 import com.app.lifequest.presentation.screens.roadmap.ErrorPanel
 
 @Composable
 fun WeeklyTargetScreen(milestoneId: String, onWeeklyTargetClick: (String) -> Unit = {}) {
-    val factory = remember(milestoneId) { WeeklyTargetViewModel.Factory(NetworkModule.weeklyTargetRepository, milestoneId) }
-    val vm: WeeklyTargetViewModel = viewModel(key = "weekly-targets-$milestoneId", factory = factory)
+    val vm: WeeklyTargetViewModel = hiltViewModel<WeeklyTargetViewModel, WeeklyTargetViewModel.Factory>(
+        key = "weekly-targets-$milestoneId"
+    ) { factory -> factory.create(milestoneId) }
     val state by vm.uiState.collectAsState()
     var showCreate by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {

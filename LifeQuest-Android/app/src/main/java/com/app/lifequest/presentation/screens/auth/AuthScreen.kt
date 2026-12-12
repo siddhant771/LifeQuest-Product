@@ -41,7 +41,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import com.app.lifequest.data.local.OfflineProofQueue
-import com.app.lifequest.data.dto.remote.network.NetworkModule
+import com.app.lifequest.data.di.LocalAppDependencies
 import retrofit2.HttpException
 import java.io.IOException
 import kotlinx.coroutines.launch
@@ -57,6 +57,7 @@ fun AuthScreen(onAuthenticated: (needsOnboarding: Boolean) -> Unit) {
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val appDependencies = LocalAppDependencies.current
 
     Box(
         modifier = Modifier
@@ -180,6 +181,7 @@ fun AuthScreen(onAuthenticated: (needsOnboarding: Boolean) -> Unit) {
                                 !validEmail -> error = "Enter a valid email address."
                                 password.length < 8 -> error = "Password must contain at least 8 characters."
                                 isRegister && displayName.isBlank() -> error = "Enter your name."
+                                appDependencies == null -> error = "LifeQuest is still starting. Please try again."
                                 else -> {
                                     loading = true
                                     error = null
@@ -187,19 +189,19 @@ fun AuthScreen(onAuthenticated: (needsOnboarding: Boolean) -> Unit) {
                                         try {
                                             val newAccount = isRegister
                                             if (newAccount) {
-                                                NetworkModule.authRepository.register(
+                                                appDependencies.authRepository.register(
                                                     displayName.trim(),
                                                     cleanEmail,
                                                     password
                                                 )
                                             }
-                                            NetworkModule.authRepository.login(cleanEmail, password)
+                                            appDependencies.authRepository.login(cleanEmail, password)
                                             OfflineProofQueue.schedule(context)
                                             val onboardingNeeded = if (newAccount) {
                                                 true
                                             } else {
                                                 try {
-                                                    !NetworkModule.profileRepository.getProfile().onboardingCompleted
+                                                    !appDependencies.profileRepository.getProfile().onboardingCompleted
                                                 } catch (profileError: HttpException) {
                                                     if (profileError.code() == 400 || profileError.code() == 404) true
                                                     else throw profileError

@@ -22,11 +22,7 @@ import com.app.lifequest.data.dto.remote.GoalRecommendationResponse
 import com.app.lifequest.data.dto.remote.ProofResponse
 import com.app.lifequest.data.dto.remote.SubmitProofRequest
 import com.app.lifequest.data.dto.remote.UpdateMissionRequest
-import com.app.lifequest.data.dto.remote.api.MissionApi
-import com.app.lifequest.data.dto.remote.api.GoalApi
-import com.app.lifequest.data.dto.remote.api.ProofApi
-import com.app.lifequest.data.dto.remote.network.NetworkModule
-import com.app.lifequest.data.dto.remote.network.RetrofitClient
+import com.app.lifequest.data.di.LocalAppDependencies
 import com.app.lifequest.data.local.OfflineProofQueue
 import com.app.lifequest.data.local.MissionReminderScheduler
 import kotlinx.coroutines.launch
@@ -39,10 +35,11 @@ import java.util.Locale
 fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val dependencies = checkNotNull(LocalAppDependencies.current)
     val today = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()) }
-    val proofApi = remember { RetrofitClient.retrofit.create(ProofApi::class.java) }
-    val missionApi = remember { RetrofitClient.retrofit.create(MissionApi::class.java) }
-    val goalApi = remember { RetrofitClient.retrofit.create(GoalApi::class.java) }
+    val proofApi = dependencies.proofApi
+    val missionApi = dependencies.missionApi
+    val goalApi = dependencies.goalApi
     var missions by remember(goalId) { mutableStateOf<List<MissionResponse>>(emptyList()) }
     var recommendations by remember(goalId) { mutableStateOf<List<GoalRecommendationResponse>>(emptyList()) }
     var selectedFilter by remember { mutableStateOf("ALL") }
@@ -108,7 +105,7 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
             error = null
             recommendations = emptyList()
             try {
-                missions = NetworkModule.missionRepository.getMissionsByGoal(goalId)
+                missions = dependencies.missionRepository.getMissionsByGoal(goalId)
             } catch (e: Exception) {
                 error = e.message ?: "Unable to load missions"
             }
@@ -369,7 +366,7 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                                         scope.launch {
                                             updatingMissionId = item.id
                                             try {
-                                                NetworkModule.missionRepository.updateMissionStatus(item.id, "IN_PROGRESS")
+                                                dependencies.missionRepository.updateMissionStatus(item.id, "IN_PROGRESS")
                                                 MissionReminderScheduler.cancel(context, item.id)
                                                 refresh()
                                             } catch (e: Exception) {
@@ -563,7 +560,7 @@ fun MissionScreen(goalId: String, weeklyTargetId: String? = null) {
                 TextButton(enabled = title.isNotBlank() && (minutes.toIntOrNull() ?: 0) in 1..1440 && runCatching { java.time.LocalDate.parse(scheduledDate) }.isSuccess && (repeatPattern == "NONE" || (repeatOccurrences.toIntOrNull() ?: 0) in 2..30), onClick = {
                     scope.launch {
                         try {
-                            if (repeatPattern == "NONE") NetworkModule.missionRepository.createMission(
+                            if (repeatPattern == "NONE") dependencies.missionRepository.createMission(
                                 CreateMissionRequest(
                                     goalId = goalId,
                                     weeklyTargetId = weeklyTargetId,

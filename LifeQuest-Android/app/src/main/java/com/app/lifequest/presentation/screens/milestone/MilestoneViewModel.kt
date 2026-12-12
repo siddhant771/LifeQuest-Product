@@ -1,11 +1,20 @@
 package com.app.lifequest.presentation.screens.milestone
-import androidx.lifecycle.*
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.app.lifequest.data.dto.remote.CreateMilestoneRequest
 import com.app.lifequest.domain.repository.MilestoneRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
 
-class MilestoneViewModel(private val repository: MilestoneRepository, private val roadmapId: String) : ViewModel() {
+@HiltViewModel(assistedFactory = MilestoneViewModel.Factory::class)
+class MilestoneViewModel @AssistedInject constructor(
+    private val repository: MilestoneRepository,
+    @Assisted private val roadmapId: String
+) : ViewModel() {
     private val _uiState = MutableStateFlow<MilestoneUiState>(MilestoneUiState.Loading)
     val uiState = _uiState.asStateFlow()
     init { loadMilestones() }
@@ -20,11 +29,8 @@ class MilestoneViewModel(private val repository: MilestoneRepository, private va
             loadMilestones()
         } catch (e: Exception) { _uiState.value = MilestoneUiState.Error(e.message ?: "Unable to create milestone") }
     } }
-    class Factory(private val repository: MilestoneRepository, private val roadmapId: String) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            require(modelClass.isAssignableFrom(MilestoneViewModel::class.java))
-            return MilestoneViewModel(repository, roadmapId) as T
-        }
+    @AssistedFactory
+    interface Factory {
+        fun create(roadmapId: String): MilestoneViewModel
     }
 }

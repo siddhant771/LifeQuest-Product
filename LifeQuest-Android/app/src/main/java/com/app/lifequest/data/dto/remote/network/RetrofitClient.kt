@@ -41,7 +41,6 @@ object RetrofitClient {
         .build()
 
     fun createAuthApi(): AuthApi = retrofit.create(AuthApi::class.java)
-    fun createHealthApi(): HealthApi = retrofit.create(HealthApi::class.java)
     fun createProfileApi(): ProfileApi = retrofit.create(ProfileApi::class.java)
     fun createGoalApi(): GoalApi = retrofit.create(GoalApi::class.java)
     fun createRoadmapApi(): RoadmapApi = retrofit.create(RoadmapApi::class.java)

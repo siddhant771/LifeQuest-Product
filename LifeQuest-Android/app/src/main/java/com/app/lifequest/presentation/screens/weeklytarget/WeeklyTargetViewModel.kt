@@ -1,11 +1,20 @@
 package com.app.lifequest.presentation.screens.weeklytarget
-import androidx.lifecycle.*
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.app.lifequest.data.dto.remote.CreateWeeklyTargetRequest
 import com.app.lifequest.domain.repository.WeeklyTargetRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
 
-class WeeklyTargetViewModel(private val repository: WeeklyTargetRepository, private val milestoneId: String) : ViewModel() {
+@HiltViewModel(assistedFactory = WeeklyTargetViewModel.Factory::class)
+class WeeklyTargetViewModel @AssistedInject constructor(
+    private val repository: WeeklyTargetRepository,
+    @Assisted private val milestoneId: String
+) : ViewModel() {
     private val _uiState = MutableStateFlow<WeeklyTargetUiState>(WeeklyTargetUiState.Loading)
     val uiState = _uiState.asStateFlow()
     init { loadWeeklyTargets() }
@@ -20,11 +29,8 @@ class WeeklyTargetViewModel(private val repository: WeeklyTargetRepository, priv
             loadWeeklyTargets()
         } catch (e: Exception) { _uiState.value = WeeklyTargetUiState.Error(e.message ?: "Unable to create weekly target") }
     } }
-    class Factory(private val repository: WeeklyTargetRepository, private val milestoneId: String) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            require(modelClass.isAssignableFrom(WeeklyTargetViewModel::class.java))
-            return WeeklyTargetViewModel(repository, milestoneId) as T
-        }
+    @AssistedFactory
+    interface Factory {
+        fun create(milestoneId: String): WeeklyTargetViewModel
     }
 }

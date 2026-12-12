@@ -10,13 +10,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.app.lifequest.data.dto.remote.network.NetworkModule
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 
 @Composable
 fun RoadmapScreen(goalId: String, onRoadmapClick: (String) -> Unit = {}) {
-    val factory = remember(goalId) { RoadmapViewModel.Factory(NetworkModule.roadmapRepository, goalId) }
-    val vm: RoadmapViewModel = viewModel(key = "roadmaps-$goalId", factory = factory)
+    val vm: RoadmapViewModel = hiltViewModel<RoadmapViewModel, RoadmapViewModel.Factory>(
+        key = "roadmaps-$goalId"
+    ) { factory -> factory.create(goalId) }
     val state by vm.uiState.collectAsState()
     var showCreate by remember { mutableStateOf(false) }
 

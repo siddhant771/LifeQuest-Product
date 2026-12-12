@@ -1,11 +1,20 @@
 package com.app.lifequest.presentation.screens.roadmap
-import androidx.lifecycle.*
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.app.lifequest.data.dto.remote.CreateRoadmapRequest
 import com.app.lifequest.domain.repository.RoadmapRepository
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
+import dagger.assisted.Assisted
+import dagger.assisted.AssistedFactory
+import dagger.assisted.AssistedInject
+import dagger.hilt.android.lifecycle.HiltViewModel
 
-class RoadmapViewModel(private val repository: RoadmapRepository, private val goalId: String) : ViewModel() {
+@HiltViewModel(assistedFactory = RoadmapViewModel.Factory::class)
+class RoadmapViewModel @AssistedInject constructor(
+    private val repository: RoadmapRepository,
+    @Assisted private val goalId: String
+) : ViewModel() {
     private val _uiState = MutableStateFlow<RoadmapUiState>(RoadmapUiState.Loading)
     val uiState = _uiState.asStateFlow()
     init { loadRoadmaps() }
@@ -25,11 +34,8 @@ class RoadmapViewModel(private val repository: RoadmapRepository, private val go
             loadRoadmaps()
         } catch (e: Exception) { _uiState.value = RoadmapUiState.Error(e.message ?: "Unable to create roadmap") }
     } }
-    class Factory(private val repository: RoadmapRepository, private val goalId: String) : ViewModelProvider.Factory {
-        @Suppress("UNCHECKED_CAST")
-        override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            require(modelClass.isAssignableFrom(RoadmapViewModel::class.java))
-            return RoadmapViewModel(repository, goalId) as T
-        }
+    @AssistedFactory
+    interface Factory {
+        fun create(goalId: String): RoadmapViewModel
     }
 }

@@ -6,8 +6,9 @@ import com.app.lifequest.data.dto.remote.RegisterRequest
 import com.app.lifequest.data.dto.remote.RegisterResponse
 import com.app.lifequest.data.dto.remote.api.AuthApi
 import com.app.lifequest.data.dto.remote.network.TokenStorage
+import javax.inject.Inject
 
-class AuthRepository(private val authApi: AuthApi) {
+class AuthRepository @Inject constructor(private val authApi: AuthApi) {
 
     suspend fun register(
         displayName: String,

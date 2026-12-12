@@ -14,10 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.app.lifequest.data.dto.remote.network.NetworkModule
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.app.lifequest.data.di.LocalAppDependencies
 import com.app.lifequest.presentation.screens.goal.CreateGoalScreen
 import com.app.lifequest.presentation.screens.goal.GoalViewModel
 import com.app.lifequest.presentation.screens.goal.GoalUiState
@@ -31,9 +29,6 @@ import com.app.lifequest.presentation.screens.profiles.ProfileViewModel
 import com.app.lifequest.data.dto.remote.ProgressSummaryResponse
 import com.app.lifequest.data.dto.remote.AchievementResponse
 import com.app.lifequest.data.dto.remote.GoalProgressResponse
-import com.app.lifequest.data.dto.remote.api.GoalApi
-import com.app.lifequest.data.dto.remote.api.ProofApi
-import com.app.lifequest.data.dto.remote.network.RetrofitClient
 
 @Composable
 fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
@@ -44,17 +39,10 @@ fun HomeScreen(profileViewModel: ProfileViewModel, onLogout: () -> Unit) {
     var weeklyTargetId by remember { mutableStateOf<String?>(null) }
     var progress by remember { mutableStateOf<ProgressSummaryResponse?>(null) }
     var achievements by remember { mutableStateOf<List<AchievementResponse>>(emptyList()) }
-    val proofApi = remember { RetrofitClient.retrofit.create(ProofApi::class.java) }
-    val goalApi = remember { RetrofitClient.retrofit.create(GoalApi::class.java) }
-
-    val factory = remember {
-        object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                GoalViewModel(NetworkModule.goalRepository) as T
-        }
-    }
-    val goalsVm: GoalViewModel = viewModel(factory = factory)
+    val dependencies = checkNotNull(LocalAppDependencies.current)
+    val proofApi = dependencies.proofApi
+    val goalApi = dependencies.goalApi
+    val goalsVm: GoalViewModel = hiltViewModel()
     val goalsState by goalsVm.uiState.collectAsState()
     LaunchedEffect(page) {
         if (page == "goals") goalsVm.loadGoals()

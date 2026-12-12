@@ -16,31 +16,33 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.HasDefaultViewModelProviderFactory
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.app.lifequest.data.dto.remote.network.TokenStorage
-import com.app.lifequest.data.local.LifeQuestDatabase
 import com.app.lifequest.data.local.OfflineProofQueue
-import com.app.lifequest.data.dto.remote.network.NetworkModule
+import com.app.lifequest.data.di.AppDependencies
+import com.app.lifequest.data.di.LocalAppDependencies
 import com.app.lifequest.presentation.screens.auth.AuthScreen
 import com.app.lifequest.presentation.screens.home.HomeScreen
 import com.app.lifequest.presentation.screens.profiles.ProfileScreen
-import com.app.lifequest.presentation.screens.profiles.ProfileViewModel
 import com.app.lifequest.presentation.theme.LifeQuestTheme
+import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class MainActivity : ComponentActivity() {
+    @Inject lateinit var appDependencies: AppDependencies
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        TokenStorage.initialize(applicationContext)
-        LifeQuestDatabase.initialize(applicationContext)
-        OfflineProofQueue.schedule(applicationContext)
         enableEdgeToEdge()
         setContent {
-            LifeQuestTheme {
+            CompositionLocalProvider(LocalAppDependencies provides appDependencies) {
+              LifeQuestTheme {
                 var authenticated by remember {
                     mutableStateOf(!TokenStorage.getAccessToken().isNullOrBlank())
                 }
@@ -52,8 +54,12 @@ class MainActivity : ComponentActivity() {
                     "signed-out"
                 }
                 val sessionViewModelOwner = remember(sessionUserId) {
-                    object : ViewModelStoreOwner {
+                    object : ViewModelStoreOwner, HasDefaultViewModelProviderFactory {
                         override val viewModelStore = ViewModelStore()
+                        override val defaultViewModelProviderFactory
+                            get() = this@MainActivity.defaultViewModelProviderFactory
+                        override val defaultViewModelCreationExtras: CreationExtras
+                            get() = this@MainActivity.defaultViewModelCreationExtras
                     }
                 }
                 DisposableEffect(sessionViewModelOwner) {
@@ -64,7 +70,7 @@ class MainActivity : ComponentActivity() {
                     if (authenticated) {
                         checkingProfile = true
                         try {
-                            needsOnboarding = !NetworkModule.profileRepository.getProfile().onboardingCompleted
+                            needsOnboarding = !appDependencies.profileRepository.getProfile().onboardingCompleted
                         } catch (error: retrofit2.HttpException) {
                             when (error.code()) {
                                 400, 404 -> needsOnboarding = true
@@ -86,14 +92,7 @@ class MainActivity : ComponentActivity() {
 
                 if (authenticated) {
                     CompositionLocalProvider(LocalViewModelStoreOwner provides sessionViewModelOwner) {
-                        val profileFactory = remember {
-                            object : ViewModelProvider.Factory {
-                                @Suppress("UNCHECKED_CAST")
-                                override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                                    ProfileViewModel(NetworkModule.profileRepository) as T
-                            }
-                        }
-                        val profileViewModel: ProfileViewModel = viewModel(factory = profileFactory)
+                        val profileViewModel: com.app.lifequest.presentation.screens.profiles.ProfileViewModel = hiltViewModel()
 
                         if (checkingProfile) {
                             Box(
@@ -122,6 +121,7 @@ class MainActivity : ComponentActivity() {
                         OfflineProofQueue.schedule(applicationContext)
                     })
                 }
+            }
             }
         }
     }

@@ -28,12 +28,21 @@ jobs:
       - name: Run Android tests and build APKs
         working-directory: LifeQuest-Android
         run: bash ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease -PLIFEQUEST_BASE_URL=https://lifequest-ci.invalid/
+      - name: Run launch and Compose UI tests on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          arch: x86_64
+          profile: pixel_6
+          script: cd LifeQuest-Android && bash ./gradlew :app:connectedDebugAndroidTest -PLIFEQUEST_BASE_URL=https://lifequest-ci.invalid/
       - name: Save Android test reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: lifequest-android-test-reports
-          path: LifeQuest-Android/app/build/reports/tests/testDebugUnitTest/
+          path: |
+            LifeQuest-Android/app/build/reports/tests/testDebugUnitTest/
+            LifeQuest-Android/app/build/reports/androidTests/connected/debug/
           if-no-files-found: ignore
       - name: Save Android packages
         uses: actions/upload-artifact@v4

@@ -3,13 +3,18 @@ package com.app.lifequest.data.repository
 import com.app.lifequest.data.dto.remote.CreateMissionRequest
 import com.app.lifequest.data.dto.remote.MissionResponse
 import com.app.lifequest.data.dto.remote.api.MissionApi
-import com.app.lifequest.data.local.LifeQuestDatabase
 import com.app.lifequest.data.local.MissionCacheEntity
 import com.app.lifequest.data.dto.remote.network.TokenStorage
 import com.app.lifequest.data.dto.remote.network.RetrofitClient
 import com.google.gson.Gson
+import javax.inject.Inject
+import javax.inject.Singleton
 
-class MissionRepository(private val missionApi: MissionApi) {
+@Singleton
+class MissionRepository @Inject constructor(
+    private val missionApi: MissionApi,
+    private val database: LifeQuestDatabase
+) {
     private val gson = Gson()
 
     suspend fun createMission(request: CreateMissionRequest): MissionResponse =
@@ -22,7 +27,7 @@ class MissionRepository(private val missionApi: MissionApi) {
         return try {
             val remote = accountApi.getMissionsByGoal(goalId)
             requireActiveAccount(session.userId)
-            val dao = LifeQuestDatabase.get().offlineDao()
+            val dao = database.offlineDao()
             dao.clearMissionCache(goalId, session.userId)
             dao.cacheMissions(remote.map {
                 MissionCacheEntity(it.id, goalId, gson.toJson(it), System.currentTimeMillis(), session.userId)
@@ -31,7 +36,7 @@ class MissionRepository(private val missionApi: MissionApi) {
             remote
         } catch (networkError: Exception) {
             requireActiveAccount(session.userId)
-            val cached = LifeQuestDatabase.get().offlineDao().missionsForGoal(goalId, session.userId)
+            val cached = database.offlineDao().missionsForGoal(goalId, session.userId)
                 .mapNotNull { runCatching { gson.fromJson(it.jsonPayload, MissionResponse::class.java) }.getOrNull() }
             requireActiveAccount(session.userId)
             if (cached.isNotEmpty()) cached else throw networkError

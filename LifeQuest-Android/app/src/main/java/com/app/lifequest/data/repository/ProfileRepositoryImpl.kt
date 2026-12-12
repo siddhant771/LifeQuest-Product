@@ -4,9 +4,10 @@ import com.app.lifequest.data.dto.remote.ProfileResponse
 import com.app.lifequest.data.dto.remote.ProfileUpdateRequest
 import com.app.lifequest.data.dto.remote.api.ProfileApi
 import com.app.lifequest.domain.repository.ProfileRepository
+import javax.inject.Inject
 
 
-class ProfileRepositoryImpl(
+class ProfileRepositoryImpl @Inject constructor(
     private val profileApi: ProfileApi
 ) : ProfileRepository {
 

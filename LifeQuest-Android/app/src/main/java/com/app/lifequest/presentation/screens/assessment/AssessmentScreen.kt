@@ -10,12 +10,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.app.lifequest.data.dto.remote.AssessmentRequest
 import com.app.lifequest.data.dto.remote.AssessmentResponse
-import com.app.lifequest.data.dto.remote.network.RetrofitClient
+import com.app.lifequest.data.di.LocalAppDependencies
 import kotlinx.coroutines.launch
 
 @Composable
 fun AssessmentScreen(goalId: String) {
-    val api = remember { RetrofitClient.retrofit.create(com.app.lifequest.data.dto.remote.api.AssessmentApi::class.java) }
+    val api = checkNotNull(LocalAppDependencies.current).assessmentApi
     val scope = rememberCoroutineScope()
     var confidence by remember { mutableFloatStateOf(3f) }
     var hours by remember { mutableFloatStateOf(7f) }

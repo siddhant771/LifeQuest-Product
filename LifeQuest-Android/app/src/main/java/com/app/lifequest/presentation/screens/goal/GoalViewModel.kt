@@ -8,8 +8,11 @@ import com.app.lifequest.domain.repository.GoalRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 
-class GoalViewModel(
+@HiltViewModel
+class GoalViewModel @Inject constructor(
     private val repository: GoalRepository
 ) : ViewModel() {
 

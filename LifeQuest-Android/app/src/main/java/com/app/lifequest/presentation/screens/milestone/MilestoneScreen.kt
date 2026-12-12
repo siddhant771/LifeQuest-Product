@@ -10,15 +10,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import com.app.lifequest.data.dto.remote.network.NetworkModule
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.app.lifequest.presentation.screens.roadmap.EmptyPanel
 import com.app.lifequest.presentation.screens.roadmap.ErrorPanel
 
 @Composable
 fun MilestoneScreen(roadmapId: String, onMilestoneClick: (String) -> Unit = {}) {
-    val factory = remember(roadmapId) { MilestoneViewModel.Factory(NetworkModule.milestoneRepository, roadmapId) }
-    val vm: MilestoneViewModel = viewModel(key = "milestones-$roadmapId", factory = factory)
+    val vm: MilestoneViewModel = hiltViewModel<MilestoneViewModel, MilestoneViewModel.Factory>(
+        key = "milestones-$roadmapId"
+    ) { factory -> factory.create(roadmapId) }
     val state by vm.uiState.collectAsState()
     var showCreate by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
