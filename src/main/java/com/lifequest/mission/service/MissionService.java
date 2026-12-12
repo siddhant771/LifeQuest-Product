@@ -97,7 +97,7 @@ public class MissionService {
         LocalDate today = LocalDate.now();
         int cancelled = 0;
         for (Mission mission : series) {
-            if (!mission.getScheduledDate().isBefore(today) && mission.getStatus() == MissionStatus.PENDING) {
+            if (mission.getScheduledDate().isAfter(today) && mission.getStatus() == MissionStatus.PENDING) {
                 mission.setStatus(MissionStatus.SKIPPED);
                 mission.setUpdatedAt(OffsetDateTime.now());
                 cancelled++;
