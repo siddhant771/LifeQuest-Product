@@ -1,26 +1,39 @@
-
 services:
   postgres:
     image: postgres:17
     container_name: lifequest-postgres
     restart: unless-stopped
-
     environment:
       POSTGRES_DB: lifequest
-      POSTGRES_USER: lifequest_user
-      POSTGRES_PASSWORD: lifequest_dev_password
-
+      POSTGRES_USER: ${DB_USERNAME:-lifequest_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-lifequest_dev_password}
     ports:
       - "5432:5432"
-
     volumes:
       - postgres_data:/var/lib/postgresql/data
-
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U lifequest_user -d lifequest"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-lifequest_user} -d lifequest"]
       interval: 10s
       timeout: 5s
       retries: 5
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: lifequest-api
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/lifequest
+      DB_USERNAME: ${DB_USERNAME:-lifequest_user}
+      DB_PASSWORD: ${DB_PASSWORD:-lifequest_dev_password}
+      LIFEQUEST_JWT_SECRET: ${LIFEQUEST_JWT_SECRET:?Set LIFEQUEST_JWT_SECRET in .env}
+      LIFEQUEST_REVIEW_KEY: ${LIFEQUEST_REVIEW_KEY:?Set LIFEQUEST_REVIEW_KEY in .env}
+    ports:
+      - "8080:8080"
 
 volumes:
   postgres_data:
