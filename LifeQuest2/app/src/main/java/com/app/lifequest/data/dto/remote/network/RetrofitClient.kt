@@ -50,6 +50,31 @@ object RetrofitClient {
     fun createMissionApi(): MissionApi = retrofit.create(MissionApi::class.java)
     fun createProofApi(): ProofApi = retrofit.create(ProofApi::class.java)
 
+
+    /**
+     * Uses a fixed session token for reads that populate account-scoped offline cache.
+     * The global interceptor must not substitute another account after a session switch.
+     */
+    fun createMissionApi(accessToken: String): MissionApi {
+        require(accessToken.isNotBlank()) { "An account token is required for mission sync" }
+        val pinnedAuthInterceptor = okhttp3.Interceptor { chain ->
+            val request = chain.request().newBuilder()
+                .header("Authorization", "Bearer $accessToken")
+                .build()
+            chain.proceed(request)
+        }
+        val pinnedClient = OkHttpClient.Builder()
+            .addInterceptor(pinnedAuthInterceptor)
+            .addInterceptor(loggingInterceptor)
+            .build()
+        val pinnedRetrofit = Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .client(pinnedClient)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+        return pinnedRetrofit.create(MissionApi::class.java)
+    }
+
     /**
      * Creates an API client pinned to the token captured for one account's offline queue.
      * This prevents a concurrent account switch from changing the Authorization header
