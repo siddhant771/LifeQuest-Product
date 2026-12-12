@@ -16,3 +16,10 @@ The endpoint uses the user's latest assessment for the selected goal. It creates
 - Does not require an AI provider. This deterministic plan is the reliable fallback and can later be enhanced by an advisory AI planner.
 
 Each generation creates a new roadmap version. It does not overwrite an earlier roadmap.
+
+## Progress-based recommendations
+
+`GET /api/v1/goals/{goalId}/recommendations` (Bearer access token required) returns read-only suggestions derived from the goal's missions and latest weekly time budget. It flags overdue pending/in-progress work with a proposed next-day date and warns when the upcoming week's mission minutes exceed the assessed weekly hours. Dates use the user's configured timezone, with UTC as a safe fallback. The API never reschedules work or changes XP; the user reviews and applies a suggestion through the normal mission edit flow.
+
+When there is no overdue work or workload warning, the endpoint returns a small momentum suggestion. This rules-based response is the reliable fallback; it is not a hosted AI coach or a substitute for user-approved planning.
+

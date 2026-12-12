@@ -10,6 +10,7 @@ Spring Boot REST API for the LifeQuest Android app. The backend uses Java 21, Sp
 - Daily and recurring missions, including future-series cancellation.
 - Proof submission and review with verified XP awards.
 - Progress summaries and achievement tracking.
+- Explainable, read-only planning recommendations for overdue missions and weekly workload.
 - PostgreSQL schema migrations managed by Flyway.
 - Ownership checks on user-owned resources.
 
@@ -81,3 +82,4 @@ Do not commit a real `.env` file or production secrets. Configure production val
 ## CI
 
 Backend CI runs the Maven test suite, packages the application, and builds the Docker image. Database-backed tests use PostgreSQL 17 as a GitHub Actions service.
+
