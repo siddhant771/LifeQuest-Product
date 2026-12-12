@@ -64,5 +64,12 @@ jobs:
         run: mvn --batch-mode --no-transfer-progress test
       - name: Package backend
         run: mvn --batch-mode --no-transfer-progress -DskipTests package
+      - name: Validate Docker Compose configuration
+        env:
+          DB_USERNAME: lifequest_user
+          DB_PASSWORD: lifequest_dev_password
+          LIFEQUEST_JWT_SECRET: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
+          LIFEQUEST_REVIEW_KEY: ci-only-review-key
+        run: docker compose config --quiet
       - name: Build backend Docker image
         run: docker build --tag lifequest-api:ci .
