@@ -6,12 +6,22 @@ on:
     paths:
       - "src/**"
       - "pom.xml"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "docker-compose.yml"
+      - ".env.example"
+      - "README.md"
       - ".github/workflows/backend-ci.yml"
   pull_request:
     branches: [ "master" ]
     paths:
       - "src/**"
       - "pom.xml"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "docker-compose.yml"
+      - ".env.example"
+      - "README.md"
       - ".github/workflows/backend-ci.yml"
 
 jobs:
@@ -46,4 +56,9 @@ jobs:
           DB_USERNAME: lifequest_user
           DB_PASSWORD: lifequest_dev_password
           LIFEQUEST_JWT_SECRET: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
+          LIFEQUEST_REVIEW_KEY: ci-only-review-key
         run: mvn --batch-mode --no-transfer-progress test
+      - name: Package backend
+        run: mvn --batch-mode --no-transfer-progress -DskipTests package
+      - name: Build backend Docker image
+        run: docker build --tag lifequest-api:ci .
