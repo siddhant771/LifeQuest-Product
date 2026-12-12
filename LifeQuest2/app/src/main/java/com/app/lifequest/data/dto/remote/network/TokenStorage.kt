@@ -17,6 +17,8 @@ import java.util.UUID
  * The key is non-exportable and never written to app preferences.
  */
 object TokenStorage {
+    data class SessionSnapshot(val userId: String, val accessToken: String)
+
     private const val PREFS_NAME = "lifequest_secure_session"
     private const val TOKEN_KEY = "encrypted_access_token"
     private const val IV_KEY = "token_iv"
@@ -81,6 +83,13 @@ object TokenStorage {
 
         prefs.edit().putString("session_user_id", userId).apply()
         return userId
+    }
+
+    @Synchronized
+    fun getSessionSnapshot(): SessionSnapshot? {
+        val token = getAccessToken() ?: return null
+        val userId = getUserId() ?: return null
+        return SessionSnapshot(userId, token)
     }
 
     @Synchronized
