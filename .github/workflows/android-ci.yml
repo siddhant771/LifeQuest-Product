@@ -25,6 +25,14 @@ jobs:
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager -type f | head -n 1)"
           yes | "$SDKMANAGER" --licenses >/dev/null
           "$SDKMANAGER" "platform-tools" "platforms;android-36" "build-tools;36.0.0"
-      - name: Run Android unit tests and build debug and release APKs
-        working-directory: LifeQuest2
+      - name: Run Android tests and build APKs
+        working-directory: LifeQuest-Android
         run: bash ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease -PLIFEQUEST_BASE_URL=https://lifequest-ci.invalid/
+      - name: Save Android packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: lifequest-android-apks-unsigned
+          path: |
+            LifeQuest-Android/app/build/outputs/apk/debug/*.apk
+            LifeQuest-Android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error

@@ -1,8 +1,0 @@
-.git
-.github
-.mvn
-src
-target/*
-!target/*.jar
-.env
-*.log
