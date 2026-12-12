@@ -126,7 +126,7 @@ This checklist records implemented foundations separately from acceptance gaps. 
 - [x] Android GitHub Actions build workflow exists.
 - [x] Backend GitHub Actions test workflow exists.
 - [x] Android JVM tests and debug/release APK builds pass on the latest UI commit (GitHub Actions run 49033137393).
-- [x] Backend tests, package, Docker Compose validation, and container health check pass on the current master commit (GitHub Actions run 49031199640).
+- [x] Backend tests, package, Docker Compose validation, and container health check pass on backend code commit d6ad908 (GitHub Actions run 49031199640). The later master commit only updates this scope checklist.
 - [ ] End-to-end acceptance tests on a clean PostgreSQL database and Android emulator/device.
 - [ ] Verify migrations from both empty and previous-version databases.
 - [ ] Release build, signing configuration, versioning, and crash reporting.
